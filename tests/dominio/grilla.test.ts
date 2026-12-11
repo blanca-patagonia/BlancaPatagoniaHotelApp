@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  bloquesRepitenCategorias,
   claveEstado,
   resumenPorDia,
   tonoOcupacion,
@@ -213,5 +214,37 @@ describe('totalesDeVentana', () => {
       salidas: 0,
       diaMasCargado: null,
     })
+  })
+})
+
+/*
+ * La grilla mostraba «Todo / Hostería / Cabañas» y, al lado, «Todo el predio /
+ * Cabañas / Hostería»: en este hotel el bloque de cada unidad coincide con su
+ * categoría, y las dos filas de botones hacían lo mismo.
+ */
+describe('bloquesRepitenCategorias (filtro por bloque de la grilla)', () => {
+  const hosteria = (bloque: string) => ({ bloque, categoria: 'hosteria' })
+  const cabana = (bloque: string) => ({ bloque, categoria: 'cabana' })
+
+  it('repite cuando cada bloque es exactamente una categoría (el caso del hotel)', () => {
+    expect(
+      bloquesRepitenCategorias([hosteria('Hostería'), hosteria('Hostería'), cabana('Cabañas'), cabana('Cabañas')]),
+    ).toBe(true)
+  })
+
+  it('no repite si una categoría está repartida en dos bloques', () => {
+    expect(bloquesRepitenCategorias([hosteria('Ala norte'), hosteria('Ala sur'), cabana('Cabañas')])).toBe(false)
+  })
+
+  it('no repite si un bloque mezcla categorías', () => {
+    expect(bloquesRepitenCategorias([hosteria('Frente'), cabana('Frente'), cabana('Fondo')])).toBe(false)
+  })
+
+  it('no repite si hay una unidad sin bloque cargado', () => {
+    expect(bloquesRepitenCategorias([hosteria('Hostería'), hosteria(''), cabana('Cabañas')])).toBe(false)
+  })
+
+  it('sin unidades no hay nada que comparar', () => {
+    expect(bloquesRepitenCategorias([])).toBe(false)
   })
 })

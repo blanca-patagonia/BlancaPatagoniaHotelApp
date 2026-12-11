@@ -9640,3 +9640,18 @@ adelante») en vez de mostrar un desglose a medias.
 **Por qué no se cambió el número.** Es el mismo criterio del motor anti-overbooking
 (`ESTADOS_ACTIVOS`), y ya se había corregido una vez la leyenda («En curso» hacía pensar en
 huéspedes alojados). Lo que faltaba era decir qué parte es cuál.
+
+## 2026-12-11 · Grilla de ocupación: un filtro repetido
+
+**Qué.** La barra de la grilla mostraba «Todo / Hostería / Cabañas» (categoría) y, al lado,
+«Todo el predio / Cabañas / Hostería» (bloque, el sector físico de la migración 0042). En este
+hotel el bloque de cada unidad coincide con su categoría —las 15 habitaciones están en el bloque
+«Hostería» y las 22 cabañas en «Cabañas»—, así que las dos filas hacían lo mismo y se podía
+«elegir dos veces» Cabañas.
+
+**Cómo.** La fila de bloques no se muestra cuando repite la de categorías
+(`bloquesRepitenCategorias`, `lib/domain/grilla.ts`, con sus tests): repite si cada bloque tiene
+una sola categoría y cada categoría está en un solo bloque. No se borró el filtro: si el hotel
+algún día parte la hostería en dos alas, o carga un sector que mezcla tipos, vuelve a aparecer
+solo, porque ahí sí dice algo que la categoría no. La Ayuda lo aclara en «Piso y bloque de cada
+unidad».

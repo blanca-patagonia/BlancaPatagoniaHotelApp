@@ -213,3 +213,43 @@ export function totalesDeVentana(resumen: readonly ResumenDia[]): TotalesVentana
     diaMasCargado,
   }
 }
+
+/* ─────────────────────────────────────────── filtro por bloque ──── */
+
+/**
+ * ¿El filtro por bloque repite el de categoría?
+ *
+ * La grilla filtra por categoría (Hostería / Cabañas) y por bloque, el sector
+ * físico del predio que se carga en cada unidad (migración 0042). En este hotel
+ * los dos coinciden: el bloque «Hostería» son las habitaciones y el bloque
+ * «Cabañas» son las cabañas. La pantalla mostraba entonces dos filas de botones
+ * que hacían lo mismo —«Todo / Hostería / Cabañas» y «Todo el predio / Cabañas /
+ * Hostería»—, y quien la usa no tiene cómo saber que son iguales.
+ *
+ * Repite cuando cada bloque tiene una sola categoría y cada categoría está en un
+ * solo bloque. Si hay una unidad sin bloque, no repite: filtrar por un bloque ya
+ * deja afuera a una unidad que la categoría incluye. Y si un día el hotel parte
+ * la hostería en dos alas, el filtro vuelve a aparecer solo, porque ahí sí dice
+ * algo que la categoría no.
+ */
+export function bloquesRepitenCategorias(
+  unidades: readonly { bloque: string; categoria: string | null | undefined }[],
+): boolean {
+  if (unidades.length === 0) return false
+  const categoriasPorBloque = new Map<string, Set<string>>()
+  const bloquesPorCategoria = new Map<string, Set<string>>()
+  const sumar = (mapa: Map<string, Set<string>>, clave: string, valor: string) => {
+    const conjunto = mapa.get(clave) ?? new Set<string>()
+    conjunto.add(valor)
+    mapa.set(clave, conjunto)
+  }
+  for (const { bloque, categoria } of unidades) {
+    if (!bloque || !categoria) return false
+    sumar(categoriasPorBloque, bloque, categoria)
+    sumar(bloquesPorCategoria, categoria, bloque)
+  }
+  return (
+    [...categoriasPorBloque.values()].every((c) => c.size === 1) &&
+    [...bloquesPorCategoria.values()].every((b) => b.size === 1)
+  )
+}

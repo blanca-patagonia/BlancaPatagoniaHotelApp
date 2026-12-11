@@ -12,6 +12,7 @@ import {
   type EstadoHousekeeping,
 } from '@/lib/domain/unidades'
 import {
+  bloquesRepitenCategorias,
   claveEstado,
   resumenPorDia,
   tonoOcupacion,
@@ -215,6 +216,11 @@ export default async function OcupacionPage({
   // quiera, y una lista codificada mostraría opciones que no existen.
   const bloques = [...new Set(todasUnidades.map((u) => u.bloque).filter(Boolean))].sort()
   const pisos = [...new Set(todasUnidades.map((u) => u.piso).filter(Boolean))].sort()
+  // Si cada bloque es exactamente una categoría (en este hotel: «Hostería» y
+  // «Cabañas»), la fila de bloques repite la de Hostería / Cabañas y no se muestra.
+  const filtroBloqueRepetido = bloquesRepitenCategorias(
+    todasUnidades.map((u) => ({ bloque: u.bloque, categoria: u.tipo?.categoria })),
+  )
 
   let unidades = categoria
     ? todasUnidades.filter((u) => u.tipo?.categoria === categoria)
@@ -445,8 +451,10 @@ export default async function OcupacionPage({
             Los valores salen de los datos, no de una lista fija: el hotel nombra
             sus sectores como quiera, y una lista codificada ofrecería opciones
             inexistentes. Si no hay ningún bloque o piso cargado, el filtro no
-            aparece — un desplegable vacío es peor que ninguno. */}
-        {bloques.length > 1 && (
+            aparece — un desplegable vacío es peor que ninguno. Tampoco aparece
+            si los bloques coinciden con las categorías: serían los mismos
+            botones de arriba con otro nombre. */}
+        {bloques.length > 1 && !filtroBloqueRepetido && (
           <div className="flex flex-wrap gap-1.5">
             <Chip href={`/panel/ocupacion${construirQuery(vigentes, { bloque: undefined })}`} activo={!bloque}>
               Todo el predio

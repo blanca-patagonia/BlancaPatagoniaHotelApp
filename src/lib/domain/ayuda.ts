@@ -362,7 +362,7 @@ export const CAPITULOS: Capitulo[] = [
       {
         titulo: 'Piso y bloque de cada unidad',
         detalle:
-          'Sirve para que housekeeping recorra en orden y para filtrar la grilla de ocupación por sector. Desde la misma pantalla se da de alta una unidad nueva, se le cambia el nombre o se la da de baja (no se puede si tiene una estadía pendiente, confirmada, pagada o en curso).',
+          'Sirve para que housekeeping recorra en orden y para filtrar la grilla de ocupación por sector. Si los sectores son los mismos que Hostería y Cabañas, la grilla no muestra ese filtro aparte: ya lo hacen esos dos botones. Desde la misma pantalla se da de alta una unidad nueva, se le cambia el nombre o se la da de baja (no se puede si tiene una estadía pendiente, confirmada, pagada o en curso).',
       },
       {
         titulo: 'Tipos de alojamiento',
