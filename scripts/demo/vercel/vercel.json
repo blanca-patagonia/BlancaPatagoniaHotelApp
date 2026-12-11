@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["gru1"],
-  "installCommand": "COMMIT=3b3479a33d0a90376d4aa60bf7be143d3326083d bash traer-codigo.sh && npm install",
+  "installCommand": "COMMIT=56cb841340ff2ca5436c5897ca9510c53ce3e245 bash traer-codigo.sh && npm install",
   "functions": {
     "src/app/**/*": {
       "regions": ["gru1"]
