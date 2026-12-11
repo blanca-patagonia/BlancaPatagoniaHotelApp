@@ -310,7 +310,7 @@ y cómo correr los que necesitan base: [`tests/README.md`](tests/README.md).
 |---|---|
 | `public/hotel/` | Fotos y video del hotel ([`public/hotel/README.md`](public/hotel/README.md)) |
 | `public/alojamientos/` | Una foto de stock por tipo de unidad (hoy el catálogo usa las de `public/hotel/fotos/`) |
-| `scripts/` | `setup.mjs` (dice qué falta para arrancar), `seed-usuarios.mjs`, `tests-aislados.mjs`, `comparar-esquema.mjs`, `activar-google.sh`, y `demo/simulador.sql` (sólo para la base de demostración: completa el año de datos de ejemplo y deja el reloj que la mantiene viva) |
+| `scripts/` | `setup.mjs` (dice qué falta para arrancar), `seed-usuarios.mjs`, `tests-aislados.mjs`, `comparar-esquema.mjs`, `activar-google.sh`, `demo/simulador.sql` (sólo para la base de demostración: completa el año de datos de ejemplo y deja el reloj que la mantiene viva) y `demo/vercel/` (cómo se publica la demo: un `vercel.json` con sólo el cron diario y un script que baja de GitHub el commit exacto a compilar) |
 | `.github/` | Integración continua (`workflows/ci.yml`, `e2e.yml`), plantillas de issue y de PR, etiquetas automáticas |
 | `.claude/`, `.agents/`, `.codex/` | Reglas, recetas y revisores para asistentes de código |
 | `.nvmrc`, `.editorconfig`, `.prettierrc.json` | Versión de Node (la misma que usa el CI), estilo base del editor y formato del código: sin punto y coma, comillas simples, 100 columnas |
