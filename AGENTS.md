@@ -35,13 +35,13 @@ el sistema completo; lo que no está en esta rama se recupera de ahí.
 |---|---|---|
 | Puesta en marcha | `npm run setup` | verificado — dice qué falta y cómo resolverlo |
 | Dev | `npm run dev` | — |
-| **Verificación completa** | **`npm run check`** (lint + typecheck + tests + build) | lint y typecheck verificados 2026-11-10; el build no se corrió en esa pasada |
-| Lint | `npm run lint` | verificado 2026-11-10, exit 0 |
-| Typecheck | `npm run typecheck` | verificado 2026-11-10, exit 0 |
-| Tests | `npm test` — uno solo: `npm test -- <patrón>` | sin base: 1.197 pasan y **583 se saltean** (2026-11-10). Con base local y las 4 variables no debería saltear ninguno: **no verificado en esta rama** |
-| Build | `npm run build` | verificado al hacer la reducción (ADR 0045) |
+| **Verificación completa** | **`npm run check`** (lint + typecheck + tests + build) | lint, typecheck y build verificados 2026-12-11 |
+| Lint | `npm run lint` | verificado 2026-12-11, exit 0 |
+| Typecheck | `npm run typecheck` | verificado 2026-12-11, exit 0 |
+| Tests | `npm test` — uno solo: `npm test -- <patrón>` | sin base: 1.254 pasan y **598 se saltean** (2026-12-11). Con la base aislada no saltea ninguno: 1.852 aprobadas |
+| Build | `npm run build` | verificado 2026-12-11 |
 | Sembrar usuarios | `npm run seed:usuarios` | requiere Node ≥ 20.12 |
-| **Tests completos, sin saltear nada** | **`npm run test:aislado`** (base propia en el puerto 55321: la levanta, la deja en cero, siembra y corre todo) | necesita Docker. **Sin correr en esta rama** (el ADR 0045 lo deja como paso previo a la entrega) |
+| **Tests completos, sin saltear nada** | **`npm run test:aislado`** (base propia en el puerto 55321: la levanta, la deja en cero, siembra y corre todo) | necesita Docker. Verificado 2026-12-11: 151 archivos y 1.852 pruebas, cero salteadas |
 | Tests de interfaz | `npm run test:componentes` (jsdom + Testing Library) | corren sin base |
 | Recorrido de todas las pantallas | `npm run e2e` (Playwright; con la app corriendo) | `e2e/recorrido-panel.spec.ts`; sin correr en esta rama |
 | ¿La base tiene el esquema del repo? | `npm run esquema:comparar` (o `ESQUEMA_DB_URL=… npm run esquema:comparar` para la nube) | necesita una base alcanzable |
@@ -60,20 +60,20 @@ local. Instructivo completo en `COMO-LEVANTARLO.md`.
 
 ## Arquitectura en 20 líneas
 
-Los números son **archivos de `src/app/` que importan** cada capa (recontados el 2026-11-10 con `rg -l`):
+Los números son **archivos de `src/app/` que importan** cada capa (recontados el 2026-12-11 con `rg -l`):
 
 ```
-src/app/rutas ── 98──> panel/_components          (UI compartida del panel)
-              ──109──> src/lib/domain             (reglas puras — índice en su README)
-              ── 97──> src/lib/{auth,reservas,payments,pricing,notificaciones,facturacion,divisas,email,…}
-              ── 69──> src/lib/supabase           ← puentea la capa de datos (deuda conocida)
+src/app/rutas ──101──> panel/_components          (UI compartida del panel)
+              ──112──> src/lib/domain             (reglas puras — índice en su README)
+              ──113──> src/lib/{auth,reservas,payments,pricing,notificaciones,facturacion,divisas,email,…}
+              ── 70──> src/lib/supabase           ← puentea la capa de datos (deuda conocida)
 src/lib/<servicio> ──> src/lib/domain ──> src/lib/fechas
 src/lib/supabase ──> Postgres + RLS (políticas en cada migración; matriz en tests/base-de-datos/rls-por-rol.test.ts)
 ```
 
 Reglas de dependencia, verificables con `rg`:
 
-- **`src/lib/domain/` es puro.** No importa `@supabase/*`, `next/*`, `react` ni `zod`. Son 57 módulos de
+- **`src/lib/domain/` es puro.** No importa `@supabase/*`, `next/*`, `react` ni `zod`. Son 59 módulos de
   reglas testeables sin base, agrupados por tema en `src/lib/domain/README.md`. **Nunca** metas un cliente de datos ahí.
 - **`src/lib/` nunca importa de `src/app/`.** Cero excepciones (hoy hay cero aristas).
 - La lógica de negocio va en `src/lib/domain/`. Las páginas y acciones orquestan; no calculan reglas.
@@ -135,7 +135,7 @@ Ejemplo vigente: `punto_venta`, que se sumó con la modernización WinPAX.
   (salida de escape `PERMITIR_BASE_DE_TRABAJO=1`). La aislada es `supabase-tests/`, con
   `migrations/` y `seed.sql` enlazados a los de `supabase/` (una sola fuente).
 - **Trampa:** `npm test` sale verde con **unos 580 tests salteados** si no hay base local — entre ellos
-  el anti-overbooking (medido el 2026-11-10: 1.197 pasan y 583 se saltean). En CI `EXIGIR_DB=1` los
+  el anti-overbooking (medido el 2026-12-11: 1.254 pasan y 598 se saltean). En CI `EXIGIR_DB=1` los
   vuelve obligatorios (`tests/apoyo/db.ts:92`).
 - **Segunda trampa, la que `EXIGIR_DB` NO cubre:** esa guarda mira `hayDB`, no `hayAnon`
   (`tests/apoyo/db.ts:130`). Vitest no lee `.env.local`, así que sin exportar
@@ -387,8 +387,8 @@ Ejemplo vigente: `punto_venta`, que se sumó con la modernización WinPAX.
   Cada evento descartado por volumen es un cobro del que el hotel no se entera.
 - **La URL de retorno de una pasarela no es prueba de pago:** se puede abrir a mano sin haber
   pagado. Quien confirma es el webhook; la pantalla de confirmación lee el estado de la base.
-- **`npm run check` devuelve 0 sin base de datos**, porque los tests que la necesitan se saltean (583 el
-  2026-11-10). Leé la salida —cuántos pasaron y cuántos se saltearon—, no sólo el exit code, y para la
+- **`npm run check` devuelve 0 sin base de datos**, porque los tests que la necesitan se saltean (598 el
+  2026-12-11). Leé la salida —cuántos pasaron y cuántos se saltearon—, no sólo el exit code, y para la
   verificación de verdad usá `npm run test:aislado`.
 
 ## Automatizaciones (hooks activos)

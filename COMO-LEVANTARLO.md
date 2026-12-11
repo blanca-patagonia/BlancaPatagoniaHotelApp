@@ -110,10 +110,9 @@ npm run check      # lint + typecheck + tests + build
 ```
 
 Para la suite completa, `npm run test:aislado`: tienen que correr **todos los
-tests, cero salteados**. En esta rama hay 1780 tests en 141 archivos; sin base
-corren 1197 (y pasan) y 583 se saltean (`npx vitest run`, 2026-11-10). El total
-con base **no está verificado desde esta rama**: hay que correrlo en una
-máquina con Docker antes de la entrega.
+tests, cero salteados**. Hay 1.852 tests en 151 archivos y con la base aislada
+pasan todos, cero salteados (2026-12-11); sin base corren 1.254 (y pasan) y 598 se
+saltean (`npx vitest run`).
 
 ⚠️ **Leé la salida, no el código de salida.** Si no existe `.env.local`, varios
 archivos de test fallan por falta de variables y el comando **igual devuelve 0**.

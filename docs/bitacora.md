@@ -9508,3 +9508,43 @@ pantalla y quedaba cortado contra el borde. En pantallas chicas las cifras van a
 de la otra; desde `sm` siguen en dos columnas y desde `lg` en cuatro, así que en la computadora
 no cambia nada. Verificado con Playwright en la vista de un iPhone 13 sobre la demo publicada:
 las cuatro cifras completas y sin desplazamiento horizontal.
+
+## 2026-12-11 · Auditoría completa y observaciones del docente
+
+**Qué se hizo.** Se auditaron el código, la base y la documentación, y se aplicó lo que el
+docente pidió por correo antes de la defensa.
+
+- **Titular obligatorio (pedido del docente).** `reservas.huesped_id` figuraba como no
+  obligatoria en el diccionario de datos. Ningún camino crea una reserva sin titular
+  (`crear_reserva` siempre lo recibe, la FK es `on delete restrict` y la supresión de datos
+  anonimiza la ficha en vez de borrarla), así que la migración **0128** lo vuelve `not null` y
+  la base pasa a garantizarlo. El diccionario se regeneró desde el esquema y ahora dice «Sí».
+- **Avisos del analizador de Supabase (0128).** `search_path` fijo en las 16 funciones
+  `security invoker` que no lo tenían (las `definer` ya lo tenían); `btree_gist` pasa al esquema
+  `extensions`; `auth.uid()` envuelto en `(select …)` en las seis políticas que lo evaluaban
+  por fila; y se borran dos índices duplicados. El analizador queda solo con el aviso de
+  rendimiento por políticas permisivas superpuestas, que no se tocó.
+- **Encuesta de satisfacción.** La acción leía «¿ya respondió?» y después escribía: dos envíos
+  simultáneos se pisaban. La condición pasó al propio `update`. Además, una lectura fallida ya
+  no se le informa al huésped como «enlace inválido». Test nuevo en `tests/acciones/encuesta.test.ts`.
+- **Garantía de tarjeta.** Los días desde la verificación se contaban cortando el `timestamptz`
+  en UTC; de noche la verificación parecía un día más nueva. Ahora se cuenta en el día del
+  hotel (`fechaDelHotel`), con un test que fallaba antes.
+- **Días pico en el informe de ocupación.** Responde la pregunta del docente («¿cómo sabe el
+  cliente cuál es el día con más reservas?»): el día de mayor ocupación, el día con más
+  llegadas y la ocupación noche por noche del mes o de la semana, cada día con enlace a la
+  grilla. Regla pura `diasPico` en `lib/domain/metricas.ts`, con sus tests, y capítulo en Ayuda.
+- **Dependencias de desarrollo.** `npm audit fix`: de 9 vulnerabilidades (1 crítica, 1 alta) a
+  0, sin cambiar `package.json`. Las de producción ya estaban en 0.
+- **Documentación.** Cifras al día en `CLAUDE.md`, `AGENTS.md`, README, `COMO-LEVANTARLO.md`,
+  `ESTRUCTURA.md` y el manual técnico; dos guías internas (`add-feature`, `revisar-seguridad`)
+  nombraban pantallas que esta versión no tiene. En la tesis: 59 módulos de reglas, 128
+  migraciones y el enlace del repositorio apunta a la rama `tesis-a-presentar`.
+
+**Cómo se verificó.** Suite completa contra la base aislada: **151 archivos y 1.852 pruebas,
+todas aprobadas y ninguna salteada**; `lint`, `typecheck` y `build` en verde.
+
+**Para tener en cuenta.** Las imágenes de Supabase no bajaban de `public.ecr.aws` ni de Docker
+Hub por límite de descargas; se levantó la base de tests con
+`SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io`. La demo publicada sigue apuntando a un proyecto de
+Supabase pausado y todavía no tiene la migración 0128 ni los días pico.

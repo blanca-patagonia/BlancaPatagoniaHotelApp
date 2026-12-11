@@ -304,6 +304,11 @@ export const CAPITULOS: Capitulo[] = [
           'La ocupación es cuántas habitaciones se vendieron; el ADR, a qué precio promedio; el RevPAR combina las dos y es el que mejor resume el mes.',
       },
       {
+        titulo: 'El día con más reservas',
+        detalle:
+          'En Reportes → Ocupación, debajo de los tres indicadores, "Días pico" muestra el día de mayor ocupación y el día con más llegadas del mes (o de la semana), con un gráfico de la ocupación noche por noche. Cada día pico lleva a la grilla en esa fecha.',
+      },
+      {
         titulo: 'Venta por categoría',
         detalle:
           'Muestra qué vendió cada tipo de habitación y de cabaña en el mes: noches, plata, tarifa promedio y qué parte del ingreso explica cada uno. Sirve para saber cuál conviene empujar. Un guion en vez de un número quiere decir que ese dato no existe, no que sea cero.',

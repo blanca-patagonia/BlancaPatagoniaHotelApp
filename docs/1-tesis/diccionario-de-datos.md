@@ -36,7 +36,7 @@ Cabecera de cada reserva: quién reserva, por qué canal, en qué estado y por c
 |---|---|---|---|---|
 | `id` | identificador | PK | Automático | Identificador de la reserva. |
 | `codigo` | texto |  | Automático | Código legible que se le da al huésped (por ejemplo, BP-261112-E07B). |
-| `huesped_id` | identificador | FK → huespedes | No | Huésped titular. |
+| `huesped_id` | identificador | FK → huespedes | Sí | Huésped titular. |
 | `estado` | lista de valores |  | Automático | Estado del ciclo de vida: pendiente, confirmada, pagada, in_house, checkout, cancelada o no_show. |
 | `canal` | texto |  | Automático | Canal de origen: directo, web, booking o expedia. |
 | `tarifa_tipo` | texto |  | Automático | Tarifa aplicada: rack (mostrador y web) o neto (agencias en línea). |

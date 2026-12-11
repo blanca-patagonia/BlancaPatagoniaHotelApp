@@ -37,7 +37,7 @@ npm run test:aislado:parar   # la apaga
 npm run esquema:comparar     # ¿la base tiene el esquema de las migraciones?
 ```
 
-Las 127 migraciones (`supabase/migrations/`) crean 69 tablas. La base no se achicó
+Las 128 migraciones (`supabase/migrations/`) crean 69 tablas. La base no se achicó
 con la reducción: cuáles son del sistema y cuáles quedaron sin código está en
 [`modelo-datos.md`](../2-arquitectura/modelo-datos.md).
 

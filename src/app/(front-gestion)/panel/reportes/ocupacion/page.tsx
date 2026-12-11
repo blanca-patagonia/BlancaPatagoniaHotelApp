@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requerirAcceso } from '@/lib/auth/session'
 import { registrarErrorSync } from '@/lib/registro'
-import { mesActual, semanaActual } from '@/lib/fechas'
+import { inicioFinDeMes, inicioFinDeSemana, mesActual, semanaActual } from '@/lib/fechas'
 import {
   metricasDeMes,
   metricasDeSemana,
@@ -15,7 +15,10 @@ import {
   textoOcupacion,
   textoRevPAR,
   tituloIndicador,
+  diasPico,
+  etiquetaDia,
   INDICADORES,
+  type DiasPico,
 } from '@/lib/domain/metricas'
 import { formatearUSD } from '@/lib/domain/moneda'
 import { mesValido, semanaValida } from '@/lib/domain/informes'
@@ -111,6 +114,8 @@ function VistaMensual({
 
       <TarjetasKpi actual={actual} previo={previo} etiquetaActual={etiquetaMes(mes)} />
 
+      <TarjetaDiasPico pico={diasPico(estadias, inicioFinDeMes(mes), cantidadUnidades)} periodo="del mes" />
+
       <Tarjeta titulo={`Evolución de la ocupación · últimos ${MESES_GRAFICO} meses`} className="mt-6">
         <div className="flex items-end gap-3 px-5 pt-6 pb-4" role="img" aria-label="Gráfico de ocupación mensual">
           {serie.map((m) => (
@@ -153,6 +158,8 @@ function VistaSemanal({
         etiquetaActual={etiquetaSemana(semana)}
         etiquetaBase="la semana anterior"
       />
+
+      <TarjetaDiasPico pico={diasPico(estadias, inicioFinDeSemana(semana), cantidadUnidades)} periodo="de la semana" />
 
       <Tarjeta titulo={`Evolución de la ocupación · últimas ${SEMANAS_GRAFICO} semanas`} className="mt-6">
         <div className="flex items-end gap-3 px-5 pt-6 pb-4" role="img" aria-label="Gráfico de ocupación semanal">
@@ -226,6 +233,87 @@ function TarjetasKpi({
           <Variacion valor={variacionPct(actual.revpar, previo.revpar)} etiquetaBase={etiquetaBase} />
         </p>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Qué día tuvo más ocupación y cuál más llegadas, con la ocupación día por día.
+ *
+ * Responde «¿cuál es el día con más reservas?» sin tener que recorrer la fila de
+ * resumen de la grilla. Cada día pico lleva a la grilla de ocupación en esa fecha.
+ */
+function TarjetaDiasPico({ pico, periodo }: { pico: DiasPico; periodo: string }) {
+  const techo = Math.max(1, ...pico.dias.map((d) => d.ocupadas))
+  const resumen = pico.dias.map((d) => `${etiquetaDia(d.dia)}: ${d.ocupadas} ocupadas, ${d.llegadas} llegadas`).join('; ')
+
+  return (
+    <Tarjeta titulo={`Días pico ${periodo}`} className="mt-6">
+      <div className="grid grid-cols-1 gap-3 px-5 pt-5 sm:grid-cols-2">
+        <DatoPico
+          titulo="Día de mayor ocupación"
+          dia={pico.masOcupado?.dia}
+          detalle={pico.masOcupado ? `${pico.masOcupado.ocupadas} unidades ocupadas (${pico.masOcupado.ocupacionPct}%)` : 'sin ocupación en el período'}
+        />
+        <DatoPico
+          titulo="Día con más llegadas"
+          dia={pico.masLlegadas?.dia}
+          detalle={pico.masLlegadas ? `${pico.masLlegadas.llegadas} ${pico.masLlegadas.llegadas === 1 ? 'llegada' : 'llegadas'}` : 'sin llegadas en el período'}
+        />
+      </div>
+
+      <figure className="px-5 pt-5 pb-4">
+        <div className="flex h-20 items-end gap-[3px]" aria-hidden="true">
+          {pico.dias.map((d) => (
+            <div
+              key={d.dia}
+              title={`${etiquetaDia(d.dia)}: ${d.ocupadas} ocupadas, ${d.llegadas} llegadas`}
+              className={`min-w-0 flex-1 rounded-t ${d.dia === pico.masOcupado?.dia ? 'bg-lenga-500' : d.ocupadas > 0 ? 'bg-lago-400' : 'bg-stone-200'}`}
+              style={{ height: `${d.ocupadas > 0 ? Math.max(4, (d.ocupadas / techo) * 100) : 2}%` }}
+            />
+          ))}
+        </div>
+        <div className="mt-1 flex gap-[3px]" aria-hidden="true">
+          {pico.dias.map((d, i) => {
+            const numero = Number(d.dia.slice(8))
+            // En la semana, el día de la semana; en el mes, el 1 y cada cinco días.
+            const etiqueta =
+              pico.dias.length <= 7 ? etiquetaDia(d.dia).split(' ')[0] : i === 0 || numero % 5 === 0 ? String(numero) : ''
+            return (
+              <span
+                key={d.dia}
+                className={`min-w-0 flex-1 text-center text-[10px] ${d.dia === pico.masOcupado?.dia ? 'font-semibold text-lenga-800' : 'text-stone-500'}`}
+              >
+                {etiqueta}
+              </span>
+            )
+          })}
+        </div>
+        <figcaption className="mt-2 text-xs text-stone-600">
+          Unidades ocupadas cada noche. En color, el día de mayor ocupación.
+          <span className="sr-only"> {resumen}</span>
+        </figcaption>
+      </figure>
+    </Tarjeta>
+  )
+}
+
+function DatoPico({ titulo, dia, detalle }: { titulo: string; dia?: string; detalle: string }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-stone-50 p-4 ring-1 ring-stone-100">
+      <p className="text-xs font-medium tracking-wide text-stone-500 uppercase">{titulo}</p>
+      <p className="tabular mt-2 font-display text-2xl leading-none font-semibold text-stone-900">
+        {dia ? etiquetaDia(dia) : '—'}
+      </p>
+      <p className="mt-1.5 text-xs text-stone-600">{detalle}</p>
+      {dia && (
+        <Link
+          href={`/panel/ocupacion?desde=${dia}`}
+          className="mt-2 inline-block text-xs font-medium text-lago-700 underline-offset-2 hover:underline"
+        >
+          Ver ese día en la grilla →
+        </Link>
+      )}
     </div>
   )
 }

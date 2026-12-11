@@ -103,7 +103,7 @@ Así se separa front de back a la vista sin romper ningún enlace.
 | **Front de gestión** | `src/app/(front-gestion)/` | Panel interno (12 áreas) y pantallas de login | Staff del hotel, según su rol |
 | **Back HTTP** | `src/app/(back-api)/` | Endpoints `/api/...`, webhook de pagos, tareas programadas, callback de Google | Pasarelas de pago, Vercel Cron, el propio front |
 | **Back lógico** | `src/lib/` | Reglas de negocio, acceso a datos, pagos, facturación, correo, divisas | Todo lo anterior |
-| **Base de datos** | `supabase/` | 127 migraciones SQL: tablas, RLS por rol, funciones atómicas | El back |
+| **Base de datos** | `supabase/` | 128 migraciones SQL: tablas, RLS por rol, funciones atómicas | El back |
 
 Las **Server Actions** (`actions.ts`) son la frontera entre los dos mundos:
 viven al lado de la pantalla que las usa, pero **corren en el servidor**. Son el
@@ -199,7 +199,7 @@ módulos de reglas por tema en [`src/lib/domain/README.md`](src/lib/domain/READM
 
 | Grupo | Carpetas | Qué resuelven |
 |---|---|---|
-| **Reglas de negocio puras** | `domain/` | 57 módulos sin base de datos ni framework (índice por tema en `src/lib/domain/README.md`): precios, IVA, cancelación, disponibilidad, permisos, estados de reserva… Lo más testeado del sistema. |
+| **Reglas de negocio puras** | `domain/` | 59 módulos sin base de datos ni framework (índice por tema en `src/lib/domain/README.md`): precios, IVA, cancelación, disponibilidad, permisos, estados de reserva… Lo más testeado del sistema. |
 | **Acceso a datos** | `supabase/`, `catalogo/`, `reservas/`, `busqueda/`, `housekeeping/`, `paginado.ts`, `listados.ts` | Clientes de Supabase y consultas reutilizables |
 | **Seguridad y sesión** | `auth/`, `limites.ts`, `auditoria/` | Roles, sesión, límites de tasa, registro de accesos |
 | **Dinero** | `payments/`, `pricing/`, `facturacion/`, `divisas/` | Pasarelas, tarifas, factura electrónica, cotización |
@@ -277,7 +277,7 @@ quien da el pago por hecho es el webhook.
 
 | Ruta | Contenido |
 |---|---|
-| `migrations/` | 127 migraciones numeradas (`0001_…` a `0127_…`). Se aplican en orden y **nunca se edita una ya aplicada**: se crea la siguiente. La base **no se achicó** con la reducción: las tablas de los módulos quitados siguen ahí (ver `docs/2-arquitectura/modelo-datos.md`). |
+| `migrations/` | 128 migraciones numeradas (`0001_…` a `0128_…`). Se aplican en orden y **nunca se edita una ya aplicada**: se crea la siguiente. La base **no se achicó** con la reducción: las tablas de los módulos quitados siguen ahí (ver `docs/2-arquitectura/modelo-datos.md`). |
 | `config.toml` | Configuración de la base local de pruebas |
 | `seed.sql` | Datos iniciales de la base local |
 

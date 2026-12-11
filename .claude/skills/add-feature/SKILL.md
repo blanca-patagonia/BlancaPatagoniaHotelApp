@@ -47,7 +47,7 @@ src/app/(front-gestion)/panel/<tema>/[id]/editar/page.tsx  edición en pantalla 
 src/app/(front-gestion)/panel/<tema>/actions.ts            Server Actions
 ```
 
-Modelo completo a copiar: `src/app/(front-gestion)/panel/proveedores/`.
+Modelo completo a copiar: `src/app/(front-gestion)/panel/huespedes/` (listado, `nuevo/`, `[id]/`, `[id]/editar/` y `actions.ts`).
 
 ### 6. Registrar en el sistema
 - Permisos: agregá el área en `src/lib/domain/permisos.ts` y decidí qué rol la ve.

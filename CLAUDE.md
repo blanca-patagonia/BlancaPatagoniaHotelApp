@@ -59,7 +59,7 @@ está acá se recupera de ahí, y cada módulo quitado salió en un commit propi
   `src/lib/payments`, `src/lib/supabase` (clientes server/client/admin/proxy).
 - Datos: Postgres con **RLS por rol**. La integridad crítica vive en la **base**,
   no solo en la app.
-- ⚠️ **La base NO se achicó con la rama** (ADR 0045): siguen las 127 migraciones y las 69 tablas,
+- ⚠️ **La base NO se achicó con la rama** (ADR 0045): siguen las 69 tablas (hoy son 128 migraciones),
   incluidas las de los módulos quitados (`canal_*`, `crm_*`, `contratos`, `firmas`, `agencias`,
   `proveedores`, `avisos`…) y las columnas `reservas.agencia_id` y `reservas.contrato_id`. Son tablas
   sin pantalla ni código que las use. Una migración aplicada no se edita, y borrarlas se hace como
@@ -115,7 +115,7 @@ está acá se recupera de ahí, y cada módulo quitado salió en un commit propi
 ## Comandos
 - Dev `npm run dev` · Tests `npm test` · Typecheck `npm run typecheck` · Lint `npm run lint`.
 - **CI (`.github/workflows/ci.yml`): verde y verificado en GitHub en `main` desde la
-  corrida #31** (no verificado en esta rama). Levanta Supabase con Docker, crea el admin y corre typecheck,
+  corrida #31, y también en esta rama** (PR #111, commit `712dc96`, 2026-11-25). Levanta Supabase con Docker, crea el admin y corre typecheck,
   lint, la suite completa con `EXIGIR_DB=1` y el build. Dos cosas a respetar si se
   toca: el paso del seed invoca `node scripts/seed-usuarios.mjs` **directo** y no
   `npm run seed:usuarios` (ese script usa `--env-file-if-exists`, que necesita
@@ -126,10 +126,10 @@ está acá se recupera de ahí, y cada módulo quitado salió en un commit propi
 - **Gate de cada fase:** typecheck + lint + tests en verde.
 
 ## Estado actual
-- **Cifras (recontadas el 2026-11-10):** 127 migraciones · 69 tablas · 29 ADRs · 141 archivos
-  de test (138 `.test.ts` + 3 `.test.tsx` de componentes). Corriendo `npm test` **sin base**: 1.197
-  tests pasan y 583 se saltean. Con la base local no corrió en esta rama (el ADR 0045 deja
-  `npm run test:aislado` como paso previo a la entrega); `typecheck` y `lint` salen con exit 0.
+- **Cifras (recontadas el 2026-12-11):** 128 migraciones · 69 tablas · 29 ADRs · 59 módulos de
+  dominio · 151 archivos de test (148 `.test.ts` + 3 `.test.tsx` de componentes). Contra la base
+  aislada (`npm run test:aislado`): **1.852 pruebas, todas aprobadas y ninguna salteada**. Corriendo
+  `npm test` **sin base**: 1.254 pasan y 598 se saltean. `typecheck`, `lint` y `build` salen con exit 0.
 - **Fase 0-2 ✅** fundaciones + núcleo de dominio + panel interno de Recepción ·
   **Fase 3 ✅** pagos · **Fase 4 ✅** portal público de reservas ·
   **Fase 5 ✅** consumos + factura · **Fase 6 ✅** reportes gerenciales ·

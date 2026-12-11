@@ -38,7 +38,7 @@ export const INFORMES: readonly Informe[] = [
   {
     id: 'ocupacion',
     titulo: 'Ocupación, ADR y RevPAR',
-    descripcion: 'Los tres indicadores del mes, con su variación y la evolución de seis meses.',
+    descripcion: 'Los tres indicadores del mes, con su variación, la evolución de seis meses y el día de mayor ocupación.',
     pregunta: '¿Cómo venimos contra el mes pasado?',
     porMes: true,
   },

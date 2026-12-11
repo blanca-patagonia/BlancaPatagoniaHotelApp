@@ -195,8 +195,8 @@ contabilidad general, la liquidación de sueldos y la gestión interna del resta
 | RNF-14 | Accesibilidad | La información no depende solo del color. | Cada estado lleva además una letra o un texto. |
 | RNF-15 | Disponibilidad | Se puede saber si el sistema está en pie. | Punto de consulta de salud que responde según si la base contesta, y registro de las tareas programadas. |
 | RNF-16 | Disponibilidad | Un servicio externo mal configurado no pasa inadvertido. | En producción el sistema no arranca si falta declarar un proveedor. |
-| RNF-17 | Mantenibilidad | Las reglas de negocio se prueban sin base de datos. | 57 módulos de reglas puras, separados de la interfaz y de los datos. |
-| RNF-18 | Mantenibilidad | El esquema de datos evoluciona de forma reproducible. | 127 migraciones numeradas que no se modifican una vez aplicadas. |
+| RNF-17 | Mantenibilidad | Las reglas de negocio se prueban sin base de datos. | 59 módulos de reglas puras, separados de la interfaz y de los datos. |
+| RNF-18 | Mantenibilidad | El esquema de datos evoluciona de forma reproducible. | 128 migraciones numeradas que no se modifican una vez aplicadas. |
 | RNF-19 | Trazabilidad | Todo importe convertido conserva su cotización. | Cada pago guarda la moneda, el importe cobrado y el tipo de cambio aplicado. |
 | RNF-20 | Regionalización | Las fechas y horas son las del hotel. | Todas se calculan y se muestran en la zona horaria de El Calafate. |
 

@@ -80,6 +80,18 @@ describe('garantía de tarjeta · cuándo sirve para cobrar', () => {
     expect(motivoGarantiaNoSirve(g, LLEGADA)).toBeNull()
   })
 
+  it('cuenta los días en la fecha del hotel, no en la UTC del instante guardado', () => {
+    // 01:30 UTC del 16/08 son las 22:30 del 15/08 en El Calafate: la verificación
+    // tiene 31 días a la llegada, no 30. Cortando el instante en UTC parecía un
+    // día más nueva y la garantía se daba por vigente.
+    const g = garantia({
+      estado: 'verificada',
+      verificadaEn: '2026-08-16T01:30:00+00:00',
+      vencimiento: '12/28',
+    })
+    expect(motivoGarantiaNoSirve(g, LLEGADA)).toBe('verificacion_vencida')
+  })
+
   it('una tarjeta vencida a la fecha de la estadía no sirve, aunque esté verificada', () => {
     const g = garantia({
       estado: 'verificada',

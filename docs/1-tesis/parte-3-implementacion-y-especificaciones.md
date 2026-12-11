@@ -194,7 +194,7 @@ pantallas del panel.
 ## 8.2. Pruebas de integración
 
 Las pruebas de base de datos corren contra una base propia y aislada, que se crea desde cero
-aplicando las 127 migraciones del proyecto. Así se verifica, además de las reglas, que el
+aplicando las 128 migraciones del proyecto. Así se verifica, además de las reglas, que el
 esquema se pueda reconstruir completo. Los casos centrales son:
 
 - **Sobreventa:** se intenta crear dos estadías superpuestas sobre la misma unidad y se

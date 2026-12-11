@@ -547,7 +547,7 @@ también en Winpax, con Booking como agente (Figura 56).
 
 ## Anexo E — Evidencia de las pruebas, repositorio y demo
 
-**Repositorio del código.** https://github.com/blanca-patagonia/BlancaPatagoniaHotelApp. Contiene el código fuente, las 127 migraciones de la base de datos, las
+**Repositorio del código.** https://github.com/blanca-patagonia/BlancaPatagoniaHotelApp/tree/tesis-a-presentar. Contiene el código fuente, las 128 migraciones de la base de datos, las
 pruebas automáticas y la documentación del proyecto.
 
 **Demo del sistema.** https://blanca-patagonia-demo.vercel.app — entorno de demostración con

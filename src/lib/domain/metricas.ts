@@ -16,6 +16,7 @@ import {
   inicioFinDeSemana,
   sumarDias,
   diasEntre,
+  listaDias,
   nochesEnVentana,
   parsearPeriodo,
 } from '@/lib/fechas'
@@ -206,6 +207,75 @@ export function etiquetaSemana(semana: string): string {
   const [, mFin, dFin] = domingo.split('-').map(Number)
   if (mIni === mFin) return `${dIni}-${dFin} ${nombres[mFin - 1]}`
   return `${dIni} ${nombres[mIni - 1]} - ${dFin} ${nombres[mFin - 1]}`
+}
+
+/* ─────────────────────────────────────────────────────────── días pico ──── */
+
+/** Un día de la ventana: cuántas unidades estuvieron ocupadas y cuántas llegadas hubo. */
+export interface DiaDelPeriodo {
+  /** `YYYY-MM-DD`. */
+  dia: string
+  /** Unidades ocupadas esa noche (el día de salida no cuenta, igual que en la grilla). */
+  ocupadas: number
+  /** Estadías que empiezan ese día. */
+  llegadas: number
+  ocupacionPct: number
+}
+
+export interface DiasPico {
+  /** Cada día de la ventana, en orden. */
+  dias: DiaDelPeriodo[]
+  /** El día con más unidades ocupadas; `null` si no hubo ninguna. Ante un empate, el primero. */
+  masOcupado: DiaDelPeriodo | null
+  /** El día con más llegadas; `null` si no hubo ninguna. Ante un empate, el primero. */
+  masLlegadas: DiaDelPeriodo | null
+}
+
+/**
+ * Qué día de la ventana tuvo más ocupación y cuál más llegadas.
+ *
+ * Es la pregunta «¿cuál es el día con más reservas?», que la grilla respondía
+ * solo mirando la fila de resumen día por día. Usa el mismo criterio que el
+ * resto del sistema: el período `[entrada, salida)` ocupa las noches desde la
+ * entrada y hasta el día anterior a la salida, y las estadías que llegan son las
+ * que EMPIEZAN dentro de la ventana.
+ */
+export function diasPico(
+  estadias: readonly Pick<EstadiaMetrica, 'periodo'>[],
+  ventana: { inicio: string; fin: string },
+  cantidadUnidades: number,
+): DiasPico {
+  const cantidad = Math.max(0, diasEntre(ventana.inicio, ventana.fin))
+  const ocupadas = new Array<number>(cantidad).fill(0)
+  const llegadas = new Array<number>(cantidad).fill(0)
+
+  for (const e of estadias) {
+    const p = parsearPeriodo(e.periodo)
+    const desde = Math.max(0, diasEntre(ventana.inicio, p.desde))
+    const hasta = Math.min(cantidad, diasEntre(ventana.inicio, p.hasta))
+    for (let i = desde; i < hasta; i++) ocupadas[i]++
+    const llegada = diasEntre(ventana.inicio, p.desde)
+    if (llegada >= 0 && llegada < cantidad) llegadas[llegada]++
+  }
+
+  const dias = listaDias(ventana.inicio, cantidad).map((dia, i) => ({
+    dia,
+    ocupadas: ocupadas[i],
+    llegadas: llegadas[i],
+    ocupacionPct: cantidadUnidades ? Math.round((ocupadas[i] / cantidadUnidades) * 100) : 0,
+  }))
+
+  const maximo = (clave: 'ocupadas' | 'llegadas') =>
+    dias.reduce<DiaDelPeriodo | null>((mejor, d) => (d[clave] > (mejor?.[clave] ?? 0) ? d : mejor), null)
+
+  return { dias, masOcupado: maximo('ocupadas'), masLlegadas: maximo('llegadas') }
+}
+
+/** Día de la semana y fecha corta, para nombrar un día pico (ej: `sáb 14/03`). */
+export function etiquetaDia(dia: string): string {
+  const nombres = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+  const [, m, d] = dia.split('-')
+  return `${nombres[new Date(dia + 'T00:00:00Z').getUTCDay()]} ${d}/${m}`
 }
 
 /* ───────────────────────────────────────── precisión con poco volumen ──── */

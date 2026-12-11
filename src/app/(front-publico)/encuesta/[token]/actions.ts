@@ -5,7 +5,7 @@ import { esUuid } from '@/lib/domain/reserva-publica'
 import { crearClienteAdmin } from '@/lib/supabase/admin'
 import { puntajeValido } from '@/lib/domain/encuestas'
 import { permitirIntento } from '@/lib/limites'
-import { cortarSiFalla, registrarFalla } from '@/lib/acciones'
+import { cortarSiFalla } from '@/lib/acciones'
 
 /**
  * Registra la respuesta de la encuesta de satisfacción.
@@ -29,28 +29,40 @@ export async function responderEncuesta(formData: FormData): Promise<void> {
   }
 
   const admin = crearClienteAdmin()
-  const { data: encuesta, error: eEncuesta } = await admin
-    .from('encuestas_satisfaccion')
-    .select('id, respondida_en')
-    .eq('token', token)
-    .maybeSingle()
-  registrarFalla(eEncuesta, 'encuesta:accion_leer')
 
-  if (!encuesta) redirect(`/encuesta/${token}?error=invalida`)
-  // Una sola respuesta por encuesta: si no, el NPS se podría inflar.
-  if (encuesta.respondida_en) redirect(`/encuesta/${token}?ok=1`)
+  /*
+    Una sola respuesta por encuesta: si no, el NPS se podría inflar.
 
-  const { error } = await admin
+    La condición «todavía sin responder» va DENTRO del `update`, no en una
+    lectura previa. Leer primero y escribir después dejaba una ventana: dos
+    envíos simultáneos (un doble clic, dos pestañas) leían los dos «sin
+    responder» y el segundo pisaba la respuesta del primero. Con el filtro en la
+    misma sentencia, Postgres deja escribir a uno solo.
+  */
+  const { data: escritas, error } = await admin
     .from('encuestas_satisfaccion')
     .update({
       puntaje,
       comentario: comentario || null,
       respondida_en: new Date().toISOString(),
     })
-    .eq('id', encuesta.id)
+    .eq('token', token)
+    .is('respondida_en', null)
+    .select('id')
   // Sin esto el huésped veía «gracias» con la respuesta perdida, y el NPS se
   // calculaba sobre menos respuestas de las que la gente creyó dejar.
   cortarSiFalla(error, `/encuesta/${token}`, 'guardar')
+  if (escritas && escritas.length > 0) redirect(`/encuesta/${token}?ok=1`)
 
-  redirect(`/encuesta/${token}?ok=1`)
+  // No se escribió nada: o el enlace no existe, o la encuesta ya estaba
+  // respondida. Una lectura fallida NO es «enlace inválido»: antes caía ahí y
+  // al huésped se le decía que su enlace no servía cuando la que falló fue la base.
+  const { data: encuesta, error: eEncuesta } = await admin
+    .from('encuestas_satisfaccion')
+    .select('id')
+    .eq('token', token)
+    .maybeSingle()
+  cortarSiFalla(eEncuesta, `/encuesta/${token}`, 'guardar')
+
+  redirect(encuesta ? `/encuesta/${token}?ok=1` : `/encuesta/${token}?error=invalida`)
 }
