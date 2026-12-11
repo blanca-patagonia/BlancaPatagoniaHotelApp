@@ -80,6 +80,20 @@ export function ocupaInventario(estado: EstadoReserva): boolean {
   return ESTADOS_ACTIVOS.includes(estado)
 }
 
+/**
+ * Lo que va debajo de «Reservas activas» en el tablero: cuántas están alojadas
+ * y cuántas por llegar.
+ *
+ * Las activas son todas las que tienen una unidad tomada de hoy en adelante, y
+ * con meses de reservas cargadas el número pasa largo la cantidad de unidades.
+ * La leyenda anterior, «ocupan una unidad», hacía leer «411» como gente alojada
+ * en un hotel de 37 unidades. El desglose dice qué es cada parte.
+ */
+export function detalleReservasActivas(activas: number, alojadas: number): string {
+  const porLlegar = Math.max(activas - alojadas, 0)
+  return `${alojadas} ${alojadas === 1 ? 'alojada' : 'alojadas'} · ${porLlegar} por llegar`
+}
+
 /** Estados a los que se puede pasar desde el actual. */
 export function transicionesPosibles(estado: EstadoReserva): readonly EstadoReserva[] {
   return TRANSICIONES[estado]

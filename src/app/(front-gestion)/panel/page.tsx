@@ -2,7 +2,12 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { requerirAcceso } from '@/lib/auth/session'
 import { crearClienteServidor } from '@/lib/supabase/server'
-import { ESTADOS_ACTIVOS, ETIQUETAS_ESTADO_RESERVA, type EstadoReserva } from '@/lib/domain/reservas'
+import {
+  ESTADOS_ACTIVOS,
+  ETIQUETAS_ESTADO_RESERVA,
+  detalleReservasActivas,
+  type EstadoReserva,
+} from '@/lib/domain/reservas'
 import { nombreCompleto } from '@/lib/domain/huespedes'
 import { ETIQUETAS_ESTADO_HK, ESTADOS_HK, type EstadoHousekeeping } from '@/lib/domain/unidades'
 import {
@@ -137,6 +142,7 @@ export default async function DashboardPage() {
     { data: unidades, error: eUnidades },
     { data: estadias, error: eEstadias },
     { count: reservasActivas, error: eActivas },
+    { count: reservasAlojadas, error: eAlojadas },
     { count: reservasNuevasHoy, error: eNuevasHoy },
     { count: canceladasHoy, error: eCanceladasHoy },
     { data: stockBajo, error: eStock },
@@ -159,6 +165,8 @@ export default async function DashboardPage() {
       .lte('check_in', hoy)
       .gte('check_out', hoy),
     supabase.from('reservas').select('*', { count: 'exact', head: true }).in('estado', [...ESTADOS_ACTIVOS]),
+    // Cuántas de las activas ya hicieron el check-in: el resto está por llegar.
+    supabase.from('reservas').select('*', { count: 'exact', head: true }).eq('estado', 'in_house'),
     // Altas del día: por cuándo se CARGÓ la reserva, no por cuándo empieza la
     // estadía (eso ya lo cuentan «Llegadas hoy»).
     supabase
@@ -190,6 +198,7 @@ export default async function DashboardPage() {
   registrarFalla(eUnidades, 'dashboard:unidades')
   registrarFalla(eEstadias, 'dashboard:estadias')
   registrarFalla(eActivas, 'dashboard:reservas_activas')
+  registrarFalla(eAlojadas, 'dashboard:reservas_alojadas')
   registrarFalla(eNuevasHoy, 'dashboard:reservas_nuevas_hoy')
   registrarFalla(eCanceladasHoy, 'dashboard:canceladas_hoy')
   registrarFalla(eStock, 'dashboard:stock_bajo')
@@ -434,8 +443,14 @@ export default async function DashboardPage() {
           // pagada + in_house), el mismo criterio del motor anti-overbooking
           // (`ocupaInventario`) — reservas que TIENEN una unidad tomada, aunque
           // el huésped todavía no haya llegado. "En curso" hacía pensar que las
-          // dos de hoy eran huéspedes alojados en este momento.
-          detalle="ocupan una unidad"
+          // dos de hoy eran huéspedes alojados en este momento, y "ocupan una
+          // unidad", con un año de reservas cargado, mostraba 411 en un hotel de
+          // 37. El desglose dice qué parte está alojada y qué parte por llegar.
+          detalle={
+            eActivas || eAlojadas
+              ? 'con unidad tomada, de hoy en adelante'
+              : detalleReservasActivas(reservasActivas ?? 0, reservasAlojadas ?? 0)
+          }
           icono="reservas"
           // Sin enlace: no hay una vista del listado que muestre exactamente
           // estas, y un número que abre «todas» es el error que se corrigió en

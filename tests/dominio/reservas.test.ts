@@ -7,6 +7,7 @@ import {
   esTerminal,
   ocupaInventario,
   parsearBusquedaFechas,
+  detalleReservasActivas,
 } from '@/lib/domain/reservas'
 
 describe('máquina de estados de la reserva', () => {
@@ -46,6 +47,29 @@ describe('máquina de estados de la reserva', () => {
   it('una reserva confirmada puede cancelarse o marcarse no-show', () => {
     expect(transicionesPosibles('confirmada')).toContain('cancelada')
     expect(transicionesPosibles('confirmada')).toContain('no_show')
+  })
+})
+
+/*
+ * El tablero decía «411 — ocupan una unidad» en un hotel de 37: el número
+ * contaba todas las reservas con unidad tomada de hoy en adelante, no la gente
+ * alojada. La leyenda ahora separa las dos cosas.
+ */
+describe('detalleReservasActivas (tablero)', () => {
+  it('separa las alojadas de las que todavía no llegaron', () => {
+    expect(detalleReservasActivas(411, 33)).toBe('33 alojadas · 378 por llegar')
+  })
+
+  it('usa el singular con una sola alojada', () => {
+    expect(detalleReservasActivas(5, 1)).toBe('1 alojada · 4 por llegar')
+  })
+
+  it('con el hotel vacío, todas están por llegar', () => {
+    expect(detalleReservasActivas(12, 0)).toBe('0 alojadas · 12 por llegar')
+  })
+
+  it('nunca muestra un «por llegar» negativo si las dos lecturas no coinciden', () => {
+    expect(detalleReservasActivas(3, 4)).toBe('4 alojadas · 0 por llegar')
   })
 })
 

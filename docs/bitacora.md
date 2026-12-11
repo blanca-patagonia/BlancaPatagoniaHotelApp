@@ -9622,3 +9622,21 @@ Dos cosas que aparecieron en el camino:
   expirar ni purgar) y se sumó en la base un respaldo diario, `demo_mantenimiento`, con la misma
   credencial que ya usaban las tareas de notificaciones y salud. Correr dos veces es seguro: las
   dos operaciones son idempotentes.
+
+## 2026-12-11 · Tablero: «411 reservas activas — ocupan una unidad»
+
+**Qué.** Con el año de datos de la demo, el tablero mostraba «Reservas activas: 411 — ocupan una
+unidad» en un hotel de 37. El número estaba bien —cuenta las reservas en estado activo
+(pendiente, confirmada, pagada, alojada), que son las que tienen una unidad tomada de hoy en
+adelante— pero la leyenda lo hacía leer como gente alojada ahora. En la base de la demo eran 33
+alojadas y 378 por llegar, la última el 28/03/2027.
+
+**Cómo.** La leyenda pasó a ser el desglose: «33 alojadas · 378 por llegar»
+(`detalleReservasActivas`, `lib/domain/reservas.ts`, con su test). Las alojadas salen de una
+consulta más, contada con `count: 'exact', head: true` y con su `error` revisado; si alguna de las
+dos lecturas falla, la leyenda vuelve a una descripción sin números («con unidad tomada, de hoy en
+adelante») en vez de mostrar un desglose a medias.
+
+**Por qué no se cambió el número.** Es el mismo criterio del motor anti-overbooking
+(`ESTADOS_ACTIVOS`), y ya se había corregido una vez la leyenda («En curso» hacía pensar en
+huéspedes alojados). Lo que faltaba era decir qué parte es cuál.
