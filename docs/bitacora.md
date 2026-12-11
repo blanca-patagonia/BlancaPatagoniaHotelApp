@@ -9548,3 +9548,59 @@ todas aprobadas y ninguna salteada**; `lint`, `typecheck` y `build` en verde.
 Hub por límite de descargas; se levantó la base de tests con
 `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io`. La demo publicada sigue apuntando a un proyecto de
 Supabase pausado y todavía no tiene la migración 0128 ni los días pico.
+
+## 2026-12-11 · Demo: un año completo de datos y un reloj que la mantiene viva
+
+**Qué se pidió.** El docente pidió «completar un año de datos de ejemplo para la demo», y había
+que evitar que el proyecto de Supabase de la demo se volviera a pausar.
+
+**Qué se hizo.**
+
+- **El proyecto de la demo se reactivó y pasó a la cuenta del hotel.** Es el mismo proyecto, con
+  la misma URL y las mismas claves, así que la app publicada no cambió de configuración. Se le
+  aplicó la migración **0128**.
+- **El año, completo.** El historial previo (enero a mediados de noviembre de 2026, el de las
+  capturas de la tesis) no se tocó. `scripts/demo/simulador.sql` lo continúa con los mismos
+  patrones, medidos sobre ese historial: precio por noche del tipo y la temporada (±5 %) más
+  IVA, seña del 30 % al día siguiente de reservar, saldo y factura el día de salida a las 11,
+  encuesta al día siguiente a dos de cada tres huéspedes, consumos en la mitad de las estadías y
+  el mismo reparto de canales y medios de pago. Quedaron ocupaciones de 67 % en noviembre y
+  78 % en diciembre, y lo que un hotel ya tendría vendido de la temporada alta (enero 52 %,
+  febrero 18 %, marzo 10 %).
+- **Un reloj.** Una tarea programada (`demo_reloj`, cada hora) hace lo que haría la recepción:
+  cobra señas, hace check-in a las 14 y check-out a las 11 con su saldo y su factura, carga
+  consumos, envía y responde encuestas, cancela alguna reserva, marca no-shows y vende reservas
+  nuevas repartidas a lo largo del día. Así la demo se ve viva el día que se abra, y no
+  congelada en la fecha en que se armó. Sólo mueve las reservas simuladas y las de la recorrida
+  de las capturas: lo que alguien cargue a mano queda como lo dejó.
+- **Que no se pause.** `demo_mantener_activa` consulta la API REST del propio proyecto cada seis
+  horas. El plan gratuito pausa un proyecto sin actividad, y lo que corre dentro de la base
+  (pg_cron) no cuenta como actividad. La solución definitiva sería el plan pago.
+
+**Decisiones.**
+
+- **Un esquema aparte (`demo`), no una migración.** Es código para una base de demostración: no
+  forma parte del modelo de datos, PostgREST no lo expone y no va en `supabase/migrations`.
+- **Sin disparadores mientras corre** (`session_replication_role = replica`), igual que el
+  historial original: si no, la auditoría se llenaba de miles de filas de un usuario «sistema».
+  Por eso las funciones sincronizan a mano el estado de la estadía y la fecha de cancelación.
+- **Las decisiones de cada reserva son estables** (`demo.azar`, un hash de su id): el reloj
+  corre cada hora y «¿se cancela?» o «¿responde la encuesta?» no puede cambiar de una corrida a
+  la siguiente.
+- **La numeración fiscal manda.** La recorrida de las capturas emitió las facturas 1718 a 1720
+  la noche del 18/11. El relleno había generado salidas del 14 al 18/11, que habrían quedado con
+  números posteriores y fechas anteriores. Se sacaron esas estadías —ese tramo quedó tal cual
+  está en las capturas— y las facturas nuevas se numeraron desde la 1721 en orden de emisión.
+
+**Cómo se verificó.** Una corrida de prueba que se deshacía sola antes de grabar, y después:
+todas las salidas simuladas con factura igual a estadía más consumos y pagos iguales a la
+factura; numeración correlativa, sin huecos y en el mismo orden que las fechas de emisión;
+ninguna fecha posterior a «ahora»; la auditoría con las mismas 147 filas de antes; y diez días
+del reloj simulados hora por hora (entre 18 y 34 alojados, de 2 a 7 reservas nuevas por día,
+facturas siempre en orden). Las funciones que quedaron en la base son las del archivo (mismo
+hash, salvo los comentarios).
+
+**Pendiente.** La app publicada es la del 25/11: tiene los datos nuevos, porque los lee de la
+base, pero no los días pico del informe de ocupación ni los arreglos de la encuesta y la
+garantía. El redeploy no se pudo hacer desde el entorno de trabajo porque su token de Vercel ya
+no tiene acceso al equipo del proyecto.
