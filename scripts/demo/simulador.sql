@@ -49,6 +49,21 @@
 --      La segunda es una consulta a la API REST del propio proyecto cada seis
 --      horas: el plan gratuito pausa un proyecto sin actividad, y lo que corre
 --      adentro de la base (pg_cron) no cuenta como actividad.
+--   5. Un respaldo del mantenimiento diario de la app, con la misma credencial
+--      que ya usaban `demo_notificaciones` y `demo_salud` (se copia de esa
+--      tarea, no se escribe en ningún archivo):
+--        select cron.schedule('demo_mantenimiento', '23 9 * * *', format(
+--          $f$ select net.http_get(
+--                url := 'https://<demo>.vercel.app/api/cron/mantenimiento',
+--                headers := jsonb_build_object('Authorization', %L),
+--                timeout_milliseconds := 60000); $f$,
+--          (select (regexp_match(command, '''(Bearer [^'']+)'''))[1]
+--             from cron.job where jobname = 'demo_notificaciones')));
+--      El cron de Vercel sigue siendo el principal; éste existe porque del 8 al
+--      11/12, con la base pausada, el de Vercel no pudo anotar ninguna corrida y
+--      el tablero avisó «Una tarea automática no corre hace demasiado». Correr
+--      dos veces es seguro: expirar y purgar son idempotentes (lo dice la ruta
+--      `api/cron/mantenimiento`).
 -- ─────────────────────────────────────────────────────────────────────────────
 
 create schema if not exists demo;

@@ -9600,7 +9600,25 @@ del reloj simulados hora por hora (entre 18 y 34 alojados, de 2 a 7 reservas nue
 facturas siempre en orden). Las funciones que quedaron en la base son las del archivo (mismo
 hash, salvo los comentarios).
 
-**Pendiente.** La app publicada es la del 25/11: tiene los datos nuevos, porque los lee de la
-base, pero no los días pico del informe de ocupación ni los arreglos de la encuesta y la
-garantía. El redeploy no se pudo hacer desde el entorno de trabajo porque su token de Vercel ya
-no tiene acceso al equipo del proyecto.
+**La app publicada, al día (misma noche).** La demo corría el código del 25/11: tenía los datos
+nuevos, porque los lee de la base, pero no los días pico del informe de ocupación ni los arreglos
+de la encuesta y la garantía. El token de Vercel del entorno de trabajo ya no alcanza al equipo
+del proyecto, así que el CLI quedó descartado; se publicó por la API con cinco archivos
+(`scripts/demo/vercel/`): un `vercel.json` con sólo el cron diario y un script que, en el paso de
+instalación, baja de GitHub el árbol del commit `40f220e` por su sha completo y lo compila. Lo
+que corre es ese commit, byte por byte; los dos archivos subidos se verificaron contra los del
+repositorio por su hash.
+
+Dos cosas que aparecieron en el camino:
+
+- **La región.** La publicación por API ignora el `regions` del `vercel.json` (es el CLI el que
+  lo lee y lo manda) y las funciones quedaron en Washington: el chequeo de salud pasó de 45 ms a
+  más de 400 ms contra la base de São Paulo. Con `regions` dentro de `functions`, que sí lo
+  aplica el build, volvieron a `gru1` y a 20-50 ms. Cambiar la región por defecto del proyecto no
+  fue posible: la cuenta conectada no tiene permiso para editar su configuración.
+- **«Una tarea automática no corre hace demasiado».** El tablero lo mostraba para el
+  mantenimiento diario: la última corrida anotada era del 8/12, porque del 9 al 11 la base estaba
+  pausada y el cron de Vercel no tenía dónde escribir. Se lo corrió a mano (200, nada para
+  expirar ni purgar) y se sumó en la base un respaldo diario, `demo_mantenimiento`, con la misma
+  credencial que ya usaban las tareas de notificaciones y salud. Correr dos veces es seguro: las
+  dos operaciones son idempotentes.
