@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   bloquesRepitenCategorias,
   claveEstado,
+  ESTADOS_EN_GRILLA,
+  periodoEnGrilla,
+  prevaleceEnCelda,
   resumenPorDia,
   tonoOcupacion,
   totalesDeVentana,
@@ -34,9 +37,9 @@ describe('claveEstado', () => {
     // Es lo que hace que la grilla no comunique con color solamente: para una de
     // cada doce personas con daltonismo, cuatro bloques de colores son cuatro
     // bloques iguales.
-    const claves = ['pendiente', 'confirmada', 'pagada', 'in_house'].map(claveEstado)
-    expect(claves).toEqual(['P', 'C', '$', 'H'])
-    expect(new Set(claves).size).toBe(4)
+    const claves = ['pendiente', 'confirmada', 'pagada', 'in_house', 'checkout'].map(claveEstado)
+    expect(claves).toEqual(['P', 'C', '$', 'H', '✓'])
+    expect(new Set(claves).size).toBe(5)
   })
 
   it('un estado sin mapear no rompe la grilla', () => {
@@ -246,5 +249,60 @@ describe('bloquesRepitenCategorias (filtro por bloque de la grilla)', () => {
 
   it('sin unidades no hay nada que comparar', () => {
     expect(bloquesRepitenCategorias([])).toBe(false)
+  })
+})
+
+describe('la historia de la grilla: estadías con check-out', () => {
+  const HOY = '2026-12-12'
+
+  it('dibuja los check-out además de los estados activos, y nunca canceladas ni no-show', () => {
+    // Sin el check-out, la grilla borraba la estadía apenas el huésped se iba:
+    // «Salidas: 0» después de siete salidas, y la semana pasada casi vacía.
+    expect(ESTADOS_EN_GRILLA).toEqual(['pendiente', 'confirmada', 'pagada', 'in_house', 'checkout'])
+    expect(ESTADOS_EN_GRILLA).not.toContain('cancelada')
+    expect(ESTADOS_EN_GRILLA).not.toContain('no_show')
+  })
+
+  it('un check-out a término se dibuja entero', () => {
+    const p = { desde: '2026-12-08', hasta: '2026-12-11' }
+    expect(periodoEnGrilla('checkout', p, HOY)).toEqual(p)
+    // El que se fue hoy, el día previsto, también.
+    const hoy = { desde: '2026-12-09', hasta: HOY }
+    expect(periodoEnGrilla('checkout', hoy, HOY)).toEqual(hoy)
+  })
+
+  it('un check-out anticipado se corta en hoy: las noches que no durmió están libres', () => {
+    expect(periodoEnGrilla('checkout', { desde: '2026-12-11', hasta: '2026-12-13' }, HOY)).toEqual({
+      desde: '2026-12-11',
+      hasta: HOY,
+    })
+  })
+
+  it('un check-out hecho el mismo día de la llegada no deja nada que dibujar', () => {
+    expect(periodoEnGrilla('checkout', { desde: HOY, hasta: '2026-12-14' }, HOY)).toBeNull()
+  })
+
+  it('los estados activos nunca se recortan, aunque sigan en el futuro', () => {
+    const p = { desde: '2026-12-11', hasta: '2026-12-20' }
+    for (const e of ['pendiente', 'confirmada', 'pagada', 'in_house'] as const) {
+      expect(periodoEnGrilla(e, p, HOY)).toEqual(p)
+    }
+  })
+
+  it('en una celda compartida gana la estadía que ocupa la habitación', () => {
+    expect(prevaleceEnCelda(undefined, 'checkout')).toBe(true)
+    expect(prevaleceEnCelda('checkout', 'in_house')).toBe(true)
+    expect(prevaleceEnCelda('in_house', 'checkout')).toBe(false)
+    expect(prevaleceEnCelda('confirmada', 'pagada')).toBe(false)
+  })
+
+  it('las salidas del día cuentan a quien ya se fue', () => {
+    const dias = listaDias('2026-12-10', 3) // 10, 11, 12
+    const r = resumenPorDia(dias, 10, [
+      estadia('a', '2026-12-10', HOY, 2, 'checkout'),
+      estadia('b', '2026-12-11', '2026-12-14', 1, 'in_house'),
+    ])
+    expect(r.map((d) => d.salidas)).toEqual([0, 0, 1])
+    expect(r.map((d) => d.ocupadas)).toEqual([1, 2, 1])
   })
 })

@@ -22,7 +22,7 @@
  */
 
 import { contieneDia, type Periodo } from '../fechas'
-import type { EstadoReserva } from './reservas'
+import { ESTADOS_ACTIVOS, type EstadoReserva } from './reservas'
 
 /* ───────────────────────────────────────────────── claves de estado ──── */
 
@@ -50,6 +50,73 @@ export const CLAVE_ESTADO: Record<string, string> = {
   confirmada: 'C',
   pagada: '$',
   in_house: 'H',
+  // Una estadía terminada: el tilde dice «ya se fue» sin sumar otra letra que
+  // se confunda con las de arriba.
+  checkout: '✓',
+}
+
+/* ──────────────────────────────────────────── qué estadías se dibujan ──── */
+
+/**
+ * Estados que la grilla dibuja: los que ocupan inventario **más** `checkout`.
+ *
+ * ── Por qué entra el check-out ───────────────────────────────────────────────
+ *
+ * La grilla leía sólo `ESTADOS_ACTIVOS`, y `checkout` no es activo: es terminal,
+ * y la habitación ya no está tomada. El efecto era que la grilla **borraba la
+ * historia**: apenas recepción hacía el check-out, la estadía desaparecía. La
+ * fila de «Salidas» del día marcaba cero después de que se fueran siete
+ * huéspedes, y al navegar a la semana pasada el hotel se veía casi vacío
+ * mientras el informe de ocupación —que sí cuenta el check-out, porque esas
+ * noches se durmieron y se cobraron— decía 95 %. El enlace «Ver ese día en la
+ * grilla» de los días pico abría una grilla que contradecía al informe.
+ *
+ * `cancelada` y `no_show` siguen afuera: nadie durmió esas noches.
+ */
+export const ESTADOS_EN_GRILLA: readonly EstadoReserva[] = [
+  ...ESTADOS_ACTIVOS,
+  'checkout',
+]
+
+/**
+ * El tramo de una estadía que la grilla dibuja y cuenta.
+ *
+ * Para todo estado menos `checkout` es el período entero. Un check-out, en
+ * cambio, puede haber sido **anticipado**: el huésped tenía hasta el 15 y se fue
+ * el 12. Esas noches que no durmió no están ocupadas —la habitación ya se puede
+ * vender, porque la restricción de exclusión (ADR 0002) sólo mira los estados
+ * activos— y dibujarlas haría ver tomada una habitación libre, o pisaría a la
+ * reserva que la ocupó después.
+ *
+ * La base no guarda el día exacto en que se hizo el check-out, así que se corta
+ * en **hoy**: lo que queda de hoy en adelante seguro no está ocupado. Un
+ * check-out a término (el caso de casi todos) no se ve afectado, porque su fin
+ * ya es anterior o igual a hoy.
+ *
+ * Devuelve `null` si no queda ninguna noche para dibujar: un check-out hecho el
+ * mismo día de la llegada.
+ */
+export function periodoEnGrilla(
+  estado: EstadoReserva,
+  periodo: Periodo,
+  hoy: string,
+): Periodo | null {
+  if (estado !== 'checkout' || periodo.hasta <= hoy) return periodo
+  if (periodo.desde >= hoy) return null
+  return { desde: periodo.desde, hasta: hoy }
+}
+
+/**
+ * Si dos estadías caen en la misma celda, cuál se dibuja.
+ *
+ * Sólo pasa entre un check-out anticipado del pasado (que se corta en hoy, ver
+ * arriba) y la reserva que ocupó la habitación después. Gana siempre la que
+ * **ocupa** la unidad: es la que importa para vender y la única que se puede
+ * arrastrar.
+ */
+export function prevaleceEnCelda(actual: EstadoReserva | undefined, nueva: EstadoReserva): boolean {
+  if (actual === undefined) return true
+  return actual === 'checkout' && nueva !== 'checkout'
 }
 
 /** Clave de un estado, con respaldo por si aparece uno nuevo sin mapear. */

@@ -9,6 +9,8 @@
  * (ver `supabase/migrations/0005_reservas_ocupacion.sql`).
  */
 
+import { formatearUSD } from './moneda'
+
 export const ESTADOS_RESERVA = [
   'pendiente',
   'confirmada',
@@ -78,6 +80,23 @@ export function esTerminal(estado: EstadoReserva): boolean {
 /** ¿El estado ocupa inventario? */
 export function ocupaInventario(estado: EstadoReserva): boolean {
   return ESTADOS_ACTIVOS.includes(estado)
+}
+
+/**
+ * Lo que se le pregunta a recepción antes del check-out.
+ *
+ * El check-out también es terminal y no tenía confirmación: un clic de más
+ * cerraba la estadía. Y el caso caro es el saldo: el sistema dejaba hacer el
+ * check-out con USD 545 sin cobrar sin decir nada, y el huésped se iba. No se
+ * bloquea —hay saldos que se cobran después, por transferencia o a la agencia—
+ * pero se dice el número antes de confirmar.
+ */
+export function confirmacionCheckout(codigo: string, saldo: number | null): string {
+  const pendiente =
+    saldo != null && saldo > 0.005
+      ? ` Queda un saldo de ${formatearUSD(saldo)} sin cobrar: si el huésped se va, se le cobra después.`
+      : ''
+  return `¿Hacer el check-out de ${codigo}?${pendiente} No se puede deshacer.`
 }
 
 /**

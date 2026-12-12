@@ -8,6 +8,7 @@ import {
   ocupaInventario,
   parsearBusquedaFechas,
   detalleReservasActivas,
+  confirmacionCheckout,
 } from '@/lib/domain/reservas'
 
 describe('máquina de estados de la reserva', () => {
@@ -114,5 +115,25 @@ describe('parsearBusquedaFechas (alta de mostrador)', () => {
     const r = parsearBusquedaFechas('10/09/2026', '2026-09-13')
     expect(r.checkIn).toBe('')
     expect(r.invalida).toBe(true)
+  })
+})
+
+describe('confirmacionCheckout — el check-out no se hace de un clic', () => {
+  it('siempre pide confirmar, porque no tiene vuelta atrás', () => {
+    expect(confirmacionCheckout('BP-1', 0)).toBe('¿Hacer el check-out de BP-1? No se puede deshacer.')
+  })
+
+  it('con saldo pendiente dice cuánto falta cobrar', () => {
+    // El sistema dejaba hacer el check-out con USD 545,30 sin cobrar sin decir nada.
+    expect(confirmacionCheckout('BP-1', 545.3)).toContain('Queda un saldo de USD 545,30 sin cobrar')
+  })
+
+  it('un saldo a favor o un centavo de redondeo no se anuncian como deuda', () => {
+    expect(confirmacionCheckout('BP-1', -20)).not.toContain('saldo')
+    expect(confirmacionCheckout('BP-1', 0.001)).not.toContain('saldo')
+  })
+
+  it('si la cuenta no se pudo leer, no afirma ningún saldo', () => {
+    expect(confirmacionCheckout('BP-1', null)).not.toContain('saldo')
   })
 })

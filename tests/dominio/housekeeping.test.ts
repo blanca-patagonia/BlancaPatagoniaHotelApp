@@ -7,6 +7,7 @@ import {
   avance,
   contadores,
   contadoresPorMucama,
+  esperaLlegadaHoy,
   ordenarPorPrioridad,
   prioridadDe,
   siguienteEstadoMucama,
@@ -243,5 +244,40 @@ describe('repartir el trabajo', () => {
     const { unidadesParaAsignar } = await import('@/lib/domain/housekeeping')
     expect(unidadesParaAsignar([])).toBeNull()
     expect(unidadesParaAsignar(['no-es-un-id'])).toBeNull()
+  })
+})
+
+describe('esperaLlegadaHoy — la urgencia es sólo para quien todavía no llegó', () => {
+  const HOY = '2026-12-12'
+
+  it('una llegada de hoy que todavía no hizo el check-in espera la habitación', () => {
+    for (const estado of ['pendiente', 'confirmada', 'pagada'] as const) {
+      expect(esperaLlegadaHoy({ check_in: HOY, estado }, HOY)).toBe(true)
+    }
+  })
+
+  it('si el huésped ya está adentro, la llegada pasó', () => {
+    // A la noche, el tablero marcaba «Urgente: llega alguien hoy» sobre
+    // habitaciones cuyo huésped había entrado a las tres de la tarde.
+    expect(esperaLlegadaHoy({ check_in: HOY, estado: 'in_house' }, HOY)).toBe(false)
+    expect(esperaLlegadaHoy({ check_in: HOY, estado: 'checkout' }, HOY)).toBe(false)
+  })
+
+  it('una llegada de otro día no cuenta', () => {
+    expect(esperaLlegadaHoy({ check_in: '2026-12-13', estado: 'confirmada' }, HOY)).toBe(false)
+  })
+
+  it('con el huésped adentro, una habitación sucia deja de ser urgente', () => {
+    const base: UnidadHousekeeping = {
+      id: 'u',
+      nombre: 'Mayo',
+      estado: 'sucia',
+      asignadaA: null,
+      tipo: 'Superior',
+      ocupada: true,
+      saleHoy: false,
+      llegaHoy: esperaLlegadaHoy({ check_in: HOY, estado: 'in_house' }, HOY),
+    }
+    expect(prioridadDe(base)).toBe('normal')
   })
 })

@@ -64,6 +64,20 @@
 --      el tablero avisó «Una tarea automática no corre hace demasiado». Correr
 --      dos veces es seguro: expirar y purgar son idempotentes (lo dice la ruta
 --      `api/cron/mantenimiento`).
+--
+-- Lo que se corrió el 2026-12-12, después de recorrer la demo entera:
+--   1. Este archivo otra vez (suma los puntos al cerrar y la limpieza de la tarde).
+--   2. Los puntos que el reloj no había sumado, de las salidas que cerró él
+--      (facturas suyas desde el 19/11):
+--        update huespedes h set puntos = coalesce(h.puntos, 0) + x.puntos
+--          from (select r.huesped_id, sum(floor(greatest(r.total, 0) / 10))::int puntos
+--                  from facturas f join reservas r on r.id = f.reserva_id
+--                 where f.emitida_en >= '2026-11-19' and f.emitida_por = demo.admin()
+--                   and r.estado = 'checkout' group by r.huesped_id) x
+--         where h.id = x.huesped_id;
+--   3. Las 15 habitaciones de la hostería, asignadas a «Housekeeping (demo)»
+--      para que su pantalla «Mi trabajo» tenga qué mostrar. Las cabañas quedan
+--      sin asignar, que es el otro caso que el tablero tiene que mostrar.
 -- ─────────────────────────────────────────────────────────────────────────────
 
 create schema if not exists demo;
@@ -440,6 +454,14 @@ begin
 
   update reservas set estado = 'checkout' where id = p_reserva;
   update estadias set estado = 'checkout' where reserva_id = p_reserva;
+
+  -- Puntos de fidelidad, como el check-out de la app: uno cada USD 10 del total
+  -- de la reserva (`puntosPorEstadia`, src/lib/domain/fidelidad.ts). Hasta el
+  -- 12/12 el reloj no los sumaba y los huéspedes de las salidas simuladas
+  -- quedaban sin los puntos de esa estadía.
+  update huespedes h set puntos = coalesce(h.puntos, 0) + floor(greatest(v_total, 0) / 10)::int
+    from reservas r
+   where r.id = p_reserva and h.id = r.huesped_id;
 end
 $$;
 
@@ -622,6 +644,21 @@ begin
                      and e.estado = 'checkout');
     insert into demo.estado values ('housekeeping', v_hoy::text)
     on conflict (clave) do update set valor = excluded.valor;
+  end if;
+
+  --     Y a la tarde se limpia lo que se desocupó hoy: de a poco desde las 12 y
+  --     todo listo a las 16, antes de las llegadas de la tarde. Sin esto las
+  --     habitaciones de las salidas quedaban sucias hasta las 11 del día
+  --     siguiente, y a la noche el tablero de housekeeping mostraba un hotel sin
+  --     limpiar. Sólo toca las que se desocuparon hoy: lo que alguien marque a
+  --     mano en la demo queda como lo dejó.
+  if extract(hour from p_ahora at time zone 'America/Argentina/Rio_Gallegos') >= 12 then
+    update unidades un set estado = 'limpia'
+     where un.activo and un.estado = 'sucia'
+       and exists (select 1 from estadias e where e.unidad_id = un.id and upper(e.periodo) = v_hoy
+                     and e.estado = 'checkout')
+       and demo.azar(un.id, 'limpieza-' || v_hoy::text)
+           < (extract(hour from p_ahora at time zone 'America/Argentina/Rio_Gallegos') - 11) / 5.0;
   end if;
 
   -- 8 · Ventas nuevas, una vez por hora: de 9 a 22 se vende cinco veces más

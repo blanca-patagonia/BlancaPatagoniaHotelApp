@@ -9655,3 +9655,70 @@ una sola categoría y cada categoría está en un solo bloque. No se borró el f
 algún día parte la hostería en dos alas, o carga un sector que mezcla tipos, vuelve a aparecer
 solo, porque ahí sí dice algo que la categoría no. La Ayuda lo aclara en «Piso y bloque de cada
 unidad».
+
+## 2026-12-12 · Demo: recorrida completa antes de la defensa
+
+**Qué.** Se recorrió la demo publicada entera, con un navegador automatizado y un usuario
+temporal por rol (admin, gerencia, recepción, housekeeping): las 43 pantallas del panel en
+escritorio y en el teléfono, la matriz de permisos de cada rol, el portal público y los flujos de
+escritura de punta a punta (alta de mostrador con check-in, consumo desde la ficha y por punto de
+venta, cobro, factura B con CAE simulado, nota de crédito, check-out, reprogramar, mudar, cancelar,
+reserva por el portal con pago simulado, alta de huésped y de usuario, housekeeping, exportaciones
+CSV, buscador y asistente). Todo respondió bien: ninguna pantalla con error, ningún permiso de más
+o de menos, ninguna página que se arrastre de costado en el teléfono. Lo que sigue es lo que sí
+apareció, y su arreglo.
+
+**La grilla y el tablero borraban la historia.** Los dos leían sólo los estados activos, y
+`checkout` no lo es. Apenas recepción hacía el check-out, la estadía desaparecía: el tablero decía
+«Salidas hoy: 0» después de siete salidas —y su propio enlace abría la vista «Salidas hoy» con
+siete—, y la grilla de la semana pasada mostraba el hotel al 19 % mientras el informe de ocupación
+decía 95 %. El enlace «Ver ese día en la grilla» de los días pico abría una grilla que contradecía
+al informe. Ahora:
+
+- La grilla dibuja también los check-out (`ESTADOS_EN_GRILLA`, `lib/domain/grilla.ts`), en gris y
+  con un tilde, sin arrastre y sin contar para los choques del arrastre. Un check-out anticipado se
+  corta en hoy (`periodoEnGrilla`): las noches que el huésped no durmió están libres, y la base no
+  guarda el día exacto en que se fue. Si un check-out anticipado y la reserva siguiente caen en la
+  misma celda, gana la que ocupa la habitación (`prevaleceEnCelda`).
+- El tablero cuenta llegadas y salidas con la regla de las vistas del listado
+  (`figuraEnPlanillaDelDia`, `lib/domain/vistas-reservas.ts`): el número es el largo de la lista
+  que abre. La leyenda dice cuántos ya llegaron o ya se fueron.
+- De paso apareció un error viejo: la fila «Salidas» del primer día de la grilla —que por omisión
+  es hoy— marcaba siempre cero, porque una estadía que termina ese día no se solapa con la ventana
+  y la consulta no la traía. Se consulta desde un día antes.
+
+**El pie de la grilla se transparentaba.** Con `border-collapse`, los bordes los dibuja la tabla y
+no acompañan al `sticky`: por esa franja de un píxel se veían las reservas de abajo. Las líneas
+pasaron a ser sombras internas de cada celda, y cada celda tiene su fondo.
+
+**Housekeeping marcaba urgencias que ya habían pasado.** «Urgente: llega alguien hoy y la
+habitación no está lista» seguía a la noche sobre habitaciones cuyo huésped había entrado a las
+tres. La llegada cuenta sólo si el huésped todavía no hizo el check-in (`esperaLlegadaHoy`,
+`lib/domain/housekeeping.ts`), en el tablero y en las dos pantallas de la mucama.
+
+**El check-out no pedía confirmación** y dejaba ir a un huésped con USD 545 sin cobrar sin decir
+nada. Ahora pide confirmar —es terminal, como cancelar y no-show— y si hay saldo dice cuánto
+(`confirmacionCheckout`, `lib/domain/reservas.ts`). No se bloquea: hay saldos que se cobran
+después.
+
+**Cuatro detalles de pantalla.** El saludo del tablero era siempre «Buen día», también a las 23:40:
+ahora sale de la hora del hotel (`saludoDelHotel`, `lib/fechas.ts`). El link de pago del simulador
+se mostraba como ruta relativa (`/pago-simulado?…`), que no sirve para mandar por WhatsApp: se
+muestra con el dominio. Toda factura de más de diez días decía en rojo «El CAE está vencido: este
+comprobante ya no puede entregarse al cliente», que se leía como que la factura dejó de valer: el
+vencimiento del CAE es el plazo para entregarla por primera vez, y el aviso ahora lo dice así (en
+el portal del huésped se quitó: es un plazo del hotel). Y en el teléfono el buscador del
+encabezado mostraba una «B» suelta: ahí se oculta el texto de ayuda y queda la lupa.
+
+**La demo.** Ninguna habitación estaba asignada, así que la pantalla «Mi trabajo» de la mucama
+decía «No tenés habitaciones asignadas»: se asignaron las 15 de la hostería a «Housekeeping
+(demo)». El reloj no sumaba puntos de fidelidad en las salidas (se sumaron los de las 172 que ya
+había cerrado) y dejaba sucias hasta el día siguiente las habitaciones que se desocupaban: ahora
+las limpia de a poco entre las 12 y las 16. Está en `scripts/demo/simulador.sql`, con lo que se
+corrió. Las notas «Historial de demostración» de las reservas se dejaron: son las del historial
+original, el de las capturas de la tesis.
+
+**Lo que no se tocó, a propósito.** El asistente del portal no entiende fechas escritas en texto
+(«del 10 al 13 de febrero»): responde por palabras clave, que es su diseño (ADR 0011), y lo dice.
+El punto de venta arranca el día en cero porque el reloj de la demo carga excursiones como
+consumos de la cuenta y no comandas: se ve en vivo cargando una.

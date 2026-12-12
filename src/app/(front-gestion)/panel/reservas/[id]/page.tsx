@@ -393,7 +393,13 @@ export default async function DetalleReservaPage({
             />
           </div>
 
-          <SeccionAcciones reserva={reserva} transiciones={transiciones} cargo={cargo} />
+          <SeccionAcciones
+            reserva={reserva}
+            transiciones={transiciones}
+            cargo={cargo}
+            // Si la cuenta no se pudo leer no se afirma ningún saldo.
+            saldo={fallaCuenta ? null : resumen.saldo}
+          />
 
           {/* Con factura emitida el total no puede cambiar: el servidor lo rechaza. */}
           {periodo && !factura && !['cancelada', 'no_show', 'checkout'].includes(reserva.estado) && (

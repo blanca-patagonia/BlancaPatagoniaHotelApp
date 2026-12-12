@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { mensajeDe } from '@/lib/listados'
-import { ESTADOS_DEL_DIA_HOUSEKEEPING } from '@/lib/domain/housekeeping'
+import { ESTADOS_DEL_DIA_HOUSEKEEPING, esperaLlegadaHoy } from '@/lib/domain/housekeeping'
+import type { EstadoReserva } from '@/lib/domain/reservas'
 import { notFound } from 'next/navigation'
 import { requerirAcceso } from '@/lib/auth/session'
 import { crearClienteServidor } from '@/lib/supabase/server'
@@ -97,7 +98,10 @@ export default async function DetalleUnidadHousekeepingPage({
   if (errorEstadias) registrarFalla(errorEstadias, 'housekeeping:detalle_unidad_estadias')
   if (errorRegistros) registrarFalla(errorRegistros, 'housekeeping:detalle_unidad_registros')
 
-  const llegaHoy = (estadiasData ?? []).some((e) => e.check_in === hoy)
+  // Sólo cuenta como llegada si el huésped todavía no entró (`esperaLlegadaHoy`).
+  const llegaHoy = (estadiasData ?? []).some((e) =>
+    esperaLlegadaHoy({ check_in: e.check_in, estado: e.estado as EstadoReserva }, hoy),
+  )
   const saleHoy = (estadiasData ?? []).some((e) => e.check_out === hoy)
 
   const prioridad = prioridadDe({

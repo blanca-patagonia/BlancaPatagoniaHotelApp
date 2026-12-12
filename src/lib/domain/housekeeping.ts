@@ -21,7 +21,7 @@
  * de veinte habitaciones en un orden de trabajo.
  */
 
-import { ESTADOS_ACTIVOS } from './reservas'
+import { ESTADOS_ACTIVOS, type EstadoReserva } from './reservas'
 import type { EstadoHousekeeping } from './unidades'
 
 /** Una unidad con el contexto que hace falta para priorizarla. */
@@ -34,6 +34,26 @@ import type { EstadoHousekeeping } from './unidades'
  * momento en que recién se podía limpiar.
  */
 export const ESTADOS_DEL_DIA_HOUSEKEEPING = [...ESTADOS_ACTIVOS, 'checkout'] as const
+
+/**
+ * ¿Esta estadía hace que la habitación «espere una llegada hoy»?
+ *
+ * Sólo si el huésped **todavía no llegó**. Antes alcanzaba con que el check-in
+ * fuera hoy, y a la noche el tablero seguía marcando «Urgente: llega alguien hoy
+ * y la habitación no está lista» sobre habitaciones cuyo huésped ya estaba
+ * adentro desde las tres de la tarde: una urgencia que ya no se podía atender y
+ * que tapaba a las de verdad. Con el huésped `in_house` (o ya ido) la llegada
+ * pasó; lo que queda es la limpieza de rutina de una habitación ocupada.
+ */
+export function esperaLlegadaHoy(
+  estadia: { check_in: string; estado: EstadoReserva },
+  hoy: string,
+): boolean {
+  return (
+    estadia.check_in === hoy &&
+    (estadia.estado === 'pendiente' || estadia.estado === 'confirmada' || estadia.estado === 'pagada')
+  )
+}
 
 export interface UnidadHousekeeping {
   id: string

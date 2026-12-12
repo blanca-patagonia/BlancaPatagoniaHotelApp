@@ -191,6 +191,27 @@ export function definicionDe(v: VistaReservas): DefinicionVista {
 }
 
 /**
+ * ¿Una estadía figura en la planilla de llegadas o de salidas del día?
+ *
+ * Es la misma regla de las vistas «Llegadas hoy» y «Salidas hoy» del listado,
+ * escrita para una estadía ya leída. Existe porque el tablero de Inicio las
+ * contaba con su propio criterio (sólo estados activos) y los dos números no
+ * cerraban: después de siete check-outs el tablero decía «Salidas hoy: 0» y su
+ * propio enlace abría una lista con siete. Quien ya se fue sigue en la planilla
+ * del día; quien ya llegó, también.
+ */
+export function figuraEnPlanillaDelDia(
+  vista: 'llegadas' | 'salidas',
+  estado: EstadoReserva,
+  periodo: { desde: string; hasta: string },
+  dia: string,
+): boolean {
+  const def = VISTAS[vista]
+  const fecha = def.fecha === 'llega' ? periodo.desde : periodo.hasta
+  return fecha === dia && (def.estados?.includes(estado) ?? true)
+}
+
+/**
  * Las vistas que se muestran como chips, en el orden de la barra.
  *
  * El orden sigue el recorrido del día de recepción, no el alfabético: primero lo

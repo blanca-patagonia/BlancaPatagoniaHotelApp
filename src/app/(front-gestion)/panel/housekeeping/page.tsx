@@ -1,7 +1,7 @@
 import { registrarFalla } from '@/lib/acciones'
 import { BotonEnvio } from '../_components/boton-envio'
 import Link from 'next/link'
-import { ESTADOS_DEL_DIA_HOUSEKEEPING } from '@/lib/domain/housekeeping'
+import { ESTADOS_DEL_DIA_HOUSEKEEPING, esperaLlegadaHoy } from '@/lib/domain/housekeeping'
 import { requerirAcceso } from '@/lib/auth/session'
 import { crearClienteServidor } from '@/lib/supabase/server'
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/lib/domain/unidades'
 import { contadores, type UnidadHousekeeping } from '@/lib/domain/housekeeping'
 import { hoyISO } from '@/lib/fechas'
+import type { EstadoReserva } from '@/lib/domain/reservas'
 import { construirQuery, mensajeDe } from '@/lib/listados'
 import {
   BarraHerramientas,
@@ -157,7 +158,7 @@ export default async function HousekeepingPage({
       // la planilla de llegadas.
       supabase
         .from('estadias')
-        .select('unidad_id, check_in, check_out')
+        .select('unidad_id, check_in, check_out, estado')
         .in('estado', [...ESTADOS_DEL_DIA_HOUSEKEEPING])
         .or(`check_in.eq.${hoy},check_out.eq.${hoy}`),
     ])
@@ -175,8 +176,14 @@ export default async function HousekeepingPage({
 
   const llegaHoy = new Set<string>()
   const saleHoy = new Set<string>()
-  for (const e of (estadiasData ?? []) as { unidad_id: string; check_in: string; check_out: string }[]) {
-    if (e.check_in === hoy) llegaHoy.add(e.unidad_id)
+  for (const e of (estadiasData ?? []) as {
+    unidad_id: string
+    check_in: string
+    check_out: string
+    estado: EstadoReserva
+  }[]) {
+    // Sólo cuenta como llegada si el huésped todavía no entró (`esperaLlegadaHoy`).
+    if (esperaLlegadaHoy(e, hoy)) llegaHoy.add(e.unidad_id)
     if (e.check_out === hoy) saleHoy.add(e.unidad_id)
   }
 

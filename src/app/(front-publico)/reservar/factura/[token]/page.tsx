@@ -8,11 +8,10 @@ import {
   ETIQUETAS_COMPROBANTE,
   ETIQUETAS_CONDICION_IVA,
   formatearCuit,
-  caeVigente,
   type CondicionIva,
   type TipoComprobante,
 } from '@/lib/domain/facturacion'
-import { hoyISO, parsearPeriodo, formatoFechaCorta, diasEntre } from '@/lib/fechas'
+import { parsearPeriodo, formatoFechaCorta, diasEntre } from '@/lib/fechas'
 import { formatearUSD, importe } from '@/lib/domain/moneda'
 import { nombreCompleto } from '@/lib/domain/huespedes'
 import { BotonImprimir } from '@/app/(front-gestion)/panel/reservas/[id]/factura/boton-imprimir'
@@ -327,11 +326,9 @@ export default async function FacturaPublicaPage({
             {fac.motivo_exencion && (
               <p className="mt-2 border-t border-stone-100 pt-2 text-xs text-stone-600">{fac.motivo_exencion}</p>
             )}
-            {!caeVigente(fac.cae_vto, hoyISO()) && (
-              <p className="mt-2 text-xs font-medium text-red-600">
-                El CAE está vencido: este comprobante ya no puede entregarse.
-              </p>
-            )}
+            {/* Sin el aviso de CAE vencido: es el plazo que tiene el HOTEL
+                para entregar el comprobante, y al huésped que ya lo tiene en la
+                mano le decía que su factura «ya no puede entregarse». */}
             <p className="mt-3 text-xs text-stone-600">
               ⚠️ CAE emitido por un proveedor <strong>simulado</strong>: este comprobante NO tiene validez
               fiscal.

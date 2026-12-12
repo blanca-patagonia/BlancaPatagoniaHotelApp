@@ -6,6 +6,7 @@ import {
   ESTADOS_ACTIVOS,
   ETIQUETAS_ESTADO_RESERVA,
   detalleReservasActivas,
+  ocupaInventario,
   type EstadoReserva,
 } from '@/lib/domain/reservas'
 import { nombreCompleto } from '@/lib/domain/huespedes'
@@ -17,7 +18,9 @@ import {
   formatoFechaCorta,
   inicioDelDiaHotel,
   fechaHoraHotel,
+  saludoDelHotel,
 } from '@/lib/fechas'
+import { figuraEnPlanillaDelDia } from '@/lib/domain/vistas-reservas'
 import { faltantes as articulosFaltantes } from '@/lib/domain/inventario'
 import { areasDe, esDireccion, type Area } from '@/lib/domain/permisos'
 import { cronsAtrasados } from '@/lib/domain/crons'
@@ -42,6 +45,7 @@ import {
 
 interface EstadiaDia {
   periodo: string
+  estado: EstadoReserva
   unidad: { nombre: string } | null
   reserva: {
     id: string
@@ -153,9 +157,12 @@ export default async function DashboardPage() {
     supabase
       .from('estadias')
       .select(
-        'periodo, unidad:unidades(nombre), reserva:reservas(id, codigo, estado, huesped:huespedes!reservas_huesped_id_fkey(apellido, nombre))',
+        'periodo, estado, unidad:unidades(nombre), reserva:reservas(id, codigo, estado, huesped:huespedes!reservas_huesped_id_fkey(apellido, nombre))',
       )
-      .in('estado', [...ESTADOS_ACTIVOS])
+      // Con `checkout`: quien ya se fue hoy sigue en la planilla de salidas del
+      // día, igual que en la vista «Salidas hoy» del listado. No suma a la
+      // ocupación (eso lo decide `ocupaInventario` más abajo).
+      .in('estado', [...ESTADOS_ACTIVOS, 'checkout'])
       /*
         Sólo las que tocan HOY (llegan, se van o están alojadas): es todo lo
         que el tablero usa. Sin este filtro viajaban todas las estadías
@@ -222,10 +229,14 @@ export default async function DashboardPage() {
   let ocupadasHoy = 0
   for (const e of filas) {
     const p = parsearPeriodo(e.periodo)
-    if (hoy >= p.desde && hoy < p.hasta) ocupadasHoy++
-    if (p.desde === hoy) llegadas.push(e)
-    if (p.hasta === hoy) salidas.push(e)
+    if (ocupaInventario(e.estado) && hoy >= p.desde && hoy < p.hasta) ocupadasHoy++
+    // La misma regla que las vistas del listado, a las que enlazan los KPI: el
+    // número del tablero tiene que ser el largo de la lista que abre.
+    if (figuraEnPlanillaDelDia('llegadas', e.estado, p, hoy)) llegadas.push(e)
+    if (figuraEnPlanillaDelDia('salidas', e.estado, p, hoy)) salidas.push(e)
   }
+  const yaLlegaron = llegadas.filter((e) => e.estado === 'in_house').length
+  const yaSalieron = salidas.filter((e) => e.estado === 'checkout').length
   const ocupacionPct = totalUnidades ? Math.round((ocupadasHoy / totalUnidades) * 100) : 0
 
   // La condición vive en el dominio: acá estaba escrita a mano y contaba como
@@ -374,7 +385,7 @@ export default async function DashboardPage() {
   return (
     <Pagina>
       <Encabezado
-        titulo={`Buen día, ${sesion.nombre.split(' ')[0]}`}
+        titulo={`${saludoDelHotel()}, ${sesion.nombre.split(' ')[0]}`}
         descripcion={`Panorama del hotel · ${formatoFechaCorta(hoy)}`}
         icono="inicio"
         acciones={
@@ -423,7 +434,7 @@ export default async function DashboardPage() {
         <Kpi
           titulo="Llegadas hoy"
           valor={String(llegadas.length)}
-          detalle="check-in previstos"
+          detalle={yaLlegaron > 0 ? `${yaLlegaron} ya ${yaLlegaron === 1 ? 'llegó' : 'llegaron'}` : 'check-in previstos'}
           icono="reservas"
           tono="exito"
           href={puede('reservas') ? '/panel/reservas?vista=llegadas' : undefined}
@@ -431,7 +442,7 @@ export default async function DashboardPage() {
         <Kpi
           titulo="Salidas hoy"
           valor={String(salidas.length)}
-          detalle="check-out previstos"
+          detalle={yaSalieron > 0 ? `${yaSalieron} ya ${yaSalieron === 1 ? 'se fue' : 'se fueron'}` : 'check-out previstos'}
           icono="salir"
           tono="alerta"
           href={puede('reservas') ? '/panel/reservas?vista=salidas' : undefined}

@@ -1,7 +1,8 @@
 import { registrarFalla } from '@/lib/acciones'
 import Link from 'next/link'
 import { mensajeDe } from '@/lib/listados'
-import { ESTADOS_DEL_DIA_HOUSEKEEPING } from '@/lib/domain/housekeeping'
+import { ESTADOS_DEL_DIA_HOUSEKEEPING, esperaLlegadaHoy } from '@/lib/domain/housekeeping'
+import type { EstadoReserva } from '@/lib/domain/reservas'
 import { requerirAcceso } from '@/lib/auth/session'
 import { crearClienteServidor } from '@/lib/supabase/server'
 import { ETIQUETAS_ESTADO_HK, type EstadoHousekeeping } from '@/lib/domain/unidades'
@@ -135,8 +136,14 @@ export default async function MiTrabajoPage({
 
   const llegaHoy = new Set<string>()
   const saleHoy = new Set<string>()
-  for (const e of (estadiasData ?? []) as { unidad_id: string; check_in: string; check_out: string }[]) {
-    if (e.check_in === hoy) llegaHoy.add(e.unidad_id)
+  for (const e of (estadiasData ?? []) as {
+    unidad_id: string
+    check_in: string
+    check_out: string
+    estado: EstadoReserva
+  }[]) {
+    // Sólo cuenta como llegada si el huésped todavía no entró (`esperaLlegadaHoy`).
+    if (esperaLlegadaHoy(e, hoy)) llegaHoy.add(e.unidad_id)
     if (e.check_out === hoy) saleHoy.add(e.unidad_id)
   }
 

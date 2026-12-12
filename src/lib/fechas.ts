@@ -131,6 +131,25 @@ export function horaHotel(iso: string | Date, opciones?: Intl.DateTimeFormatOpti
   })
 }
 
+/**
+ * El saludo del tablero según la hora **del hotel**: «Buen día» hasta el
+ * mediodía, «Buenas tardes» hasta las 20 y «Buenas noches» de ahí a las 6.
+ *
+ * El tablero decía «Buen día» siempre, también al turno de la noche a las
+ * 23:40. Y la hora se toma en `ZONA_HOTEL` por la misma razón que `hoyISO()`:
+ * el servidor corre en UTC, y con su reloj las 21 del hotel serían la medianoche.
+ */
+export function saludoDelHotel(instante: Date = new Date()): string {
+  const hora = Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: ZONA_HOTEL, hour: '2-digit', hourCycle: 'h23' })
+      .formatToParts(instante)
+      .find((p) => p.type === 'hour')!.value,
+  )
+  if (hora >= 6 && hora < 12) return 'Buen día'
+  if (hora >= 12 && hora < 20) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
 export interface Periodo {
   desde: string
   hasta: string

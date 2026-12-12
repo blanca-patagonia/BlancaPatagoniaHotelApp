@@ -130,7 +130,7 @@ export const CAPITULOS: Capitulo[] = [
       {
         titulo: 'Leer la grilla',
         detalle:
-          'Cada fila es una habitación y cada columna un día. Los bloques de color son estadías: el nombre que aparece es el del huésped.',
+          'Cada fila es una habitación y cada columna un día. Los bloques de color son estadías: el nombre que aparece es el del huésped, y la letra dice el estado (P pendiente, C confirmada, $ pagada, H en el hotel). Los bloques grises con un tilde son estadías que ya terminaron: quedan a la vista para poder mirar días pasados, pero no ocupan la habitación ni se pueden arrastrar.',
       },
       {
         titulo: 'Moverse en el tiempo',

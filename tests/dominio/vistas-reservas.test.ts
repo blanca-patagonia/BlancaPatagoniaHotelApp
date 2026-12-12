@@ -5,6 +5,7 @@ import {
   VISTAS_RESERVAS,
   definicionDe,
   esVista,
+  figuraEnPlanillaDelDia,
   estadosDesconocidos,
   vistasSinChip,
   saldoVencido,
@@ -210,5 +211,44 @@ describe('las vistas de «Requiere atención»', () => {
 
   it('la ventana de «sin facturar» es de dos meses', () => {
     expect(VENTANA_SIN_FACTURAR_DIAS).toBe(60)
+  })
+})
+
+describe('figuraEnPlanillaDelDia — la misma cuenta en el tablero y en el listado', () => {
+  const HOY = '2026-12-12'
+  const sale = { desde: '2026-12-09', hasta: HOY }
+  const llega = { desde: HOY, hasta: '2026-12-15' }
+
+  it('quien ya se fue sigue en las salidas del día', () => {
+    // El tablero decía «Salidas hoy: 0» y su enlace abría una lista con siete.
+    expect(figuraEnPlanillaDelDia('salidas', 'checkout', sale, HOY)).toBe(true)
+    expect(figuraEnPlanillaDelDia('salidas', 'in_house', sale, HOY)).toBe(true)
+  })
+
+  it('quien ya llegó sigue en las llegadas del día', () => {
+    expect(figuraEnPlanillaDelDia('llegadas', 'in_house', llega, HOY)).toBe(true)
+    expect(figuraEnPlanillaDelDia('llegadas', 'pendiente', llega, HOY)).toBe(true)
+  })
+
+  it('una cancelada o un no-show no figuran en ninguna planilla', () => {
+    for (const e of ['cancelada', 'no_show'] as const) {
+      expect(figuraEnPlanillaDelDia('llegadas', e, llega, HOY)).toBe(false)
+      expect(figuraEnPlanillaDelDia('salidas', e, sale, HOY)).toBe(false)
+    }
+  })
+
+  it('usa la fecha que corresponde a cada planilla', () => {
+    expect(figuraEnPlanillaDelDia('llegadas', 'in_house', sale, HOY)).toBe(false)
+    expect(figuraEnPlanillaDelDia('salidas', 'in_house', llega, HOY)).toBe(false)
+  })
+
+  it('acepta exactamente los estados de la vista del listado', () => {
+    for (const vista of ['llegadas', 'salidas'] as const) {
+      const periodo = vista === 'llegadas' ? llega : sale
+      const esperados = definicionDe(vista).estados ?? []
+      for (const e of ['pendiente', 'confirmada', 'pagada', 'in_house', 'checkout', 'cancelada', 'no_show'] as const) {
+        expect(figuraEnPlanillaDelDia(vista, e, periodo, HOY)).toBe(esperados.includes(e))
+      }
+    }
   })
 })
