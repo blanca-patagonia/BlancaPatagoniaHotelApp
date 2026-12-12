@@ -9723,7 +9723,7 @@ original, el de las capturas de la tesis.
 El punto de venta arranca el día en cero porque el reloj de la demo carga excursiones como
 consumos de la cuenta y no comandas: se ve en vivo cargando una.
 
-**Publicación.** La demo corre el commit `78396df` (`scripts/demo/vercel/vercel.json`). Esta vez
+**Publicación.** La demo corre el commit `9bee2ed` (`scripts/demo/vercel/vercel.json`). Esta vez
 alcanzó con tres archivos —el `vercel.json`, `traer-codigo.sh` y `package.json`—: los otros dos
 que se subían (`package-lock.json` y `next.config.ts`) ya no estaban en la caché de Vercel, y no
 hacen falta, porque el script los trae del propio commit antes de instalar.
