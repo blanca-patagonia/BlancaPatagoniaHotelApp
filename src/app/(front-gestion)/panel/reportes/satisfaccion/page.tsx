@@ -11,6 +11,8 @@ import { traerEncuestas } from '../datos'
 import { AvisoIncompleto } from '../_componentes'
 import { Encabezado, Pagina, Tarjeta } from '../../_components/ui'
 
+export const metadata = { title: 'Satisfacción del huésped — Blanca Patagonia' }
+
 /**
  * Satisfacción del huésped (NPS).
  *

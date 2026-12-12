@@ -23,6 +23,8 @@ import { BotonEnvio } from '../../_components/boton-envio'
 import { Encabezado, EstadoVacio, Mensaje, Pagina, botonClases } from '../../_components/ui'
 import { marcarLimpiaDesdeMovil } from '../actions'
 
+export const metadata = { title: 'Mi trabajo — Blanca Patagonia' }
+
 /**
  * «Mi trabajo»: la vista de la mucama, pensada para el celular.
  *

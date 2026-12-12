@@ -32,6 +32,8 @@ import {
 import { BotonEnvio } from '../../_components/boton-envio'
 import { agregarRango, quitarRango } from './actions'
 
+export const metadata = { title: 'Temporadas — Blanca Patagonia' }
+
 /** Un año vista: lo que le interesa a quien vende. */
 const HORIZONTE_DIAS = 365
 

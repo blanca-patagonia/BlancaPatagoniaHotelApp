@@ -9,6 +9,8 @@ import { datosFiscales } from '@/lib/facturacion/emisor'
 import { Encabezado, Etiqueta, Mensaje, Pagina, Tarjeta, botonClases } from '../_components/ui'
 import { type NombreIcono } from '../_components/iconos'
 
+export const metadata = { title: 'Configuración — Blanca Patagonia' }
+
 interface Seccion {
   titulo: string
   descripcion: string

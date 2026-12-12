@@ -15,6 +15,8 @@ import { FotoAdjunta } from '../../../_components/foto-adjunta'
 import { BotonEnvio } from '../../../_components/boton-envio'
 import { agregarRegistroLimpieza } from '../../actions'
 
+export const metadata = { title: 'Limpieza de la unidad — Blanca Patagonia' }
+
 /**
  * Detalle de una unidad de housekeeping: contexto de la habitación + historial
  * de limpieza + alta de un registro nuevo (comentario y/o foto).

@@ -2,6 +2,8 @@ import { LARGO_MINIMO_PASSWORD } from '@/lib/domain/cuenta'
 import { FormularioNuevaPassword } from './formulario'
 import { EscenarioLogin } from '../escenario'
 
+export const metadata = { title: 'Nueva contraseña — Blanca Patagonia' }
+
 /**
  * Fijar la contraseña nueva, después de entrar por el enlace del correo.
  *

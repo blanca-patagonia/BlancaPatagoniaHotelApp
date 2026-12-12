@@ -24,6 +24,8 @@ import { Icono } from '../../_components/iconos'
 import { registrarFalla } from '@/lib/acciones'
 import { esUuid } from '@/lib/domain/reserva-publica'
 
+export const metadata = { title: 'Nueva reserva — Blanca Patagonia' }
+
 export default async function NuevaReservaPage({
   searchParams,
 }: {

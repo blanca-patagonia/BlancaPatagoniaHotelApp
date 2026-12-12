@@ -6,6 +6,8 @@ import { AvisoIncompleto } from '../_componentes'
 import { TONO_ESTADO } from '../../_components/estilos'
 import { Encabezado, Etiqueta, Pagina, Tarjeta } from '../../_components/ui'
 
+export const metadata = { title: 'Reservas por estado — Blanca Patagonia' }
+
 /**
  * Reservas por estado.
  *

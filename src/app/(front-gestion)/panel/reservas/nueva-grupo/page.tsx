@@ -14,6 +14,8 @@ import {
 } from '../../_components/ui'
 import { Icono } from '../../_components/iconos'
 
+export const metadata = { title: 'Reserva grupal — Blanca Patagonia' }
+
 const RE_FECHA = /^\d{4}-\d{2}-\d{2}$/
 
 export default async function NuevaGrupoPage({

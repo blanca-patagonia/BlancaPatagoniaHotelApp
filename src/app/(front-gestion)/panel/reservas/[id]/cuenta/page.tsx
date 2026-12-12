@@ -39,6 +39,8 @@ import { CargoManual, type OpcionDepartamento } from './cargo-manual'
 import { guardarTitularB, moverAlojamientoDeFolio, moverConsumoDeFolio } from './actions'
 import { formatearUSD, importe } from '@/lib/domain/moneda'
 
+export const metadata = { title: 'Cuenta de la reserva — Blanca Patagonia' }
+
 /**
  * Cuenta del huésped con folios, departamentos y split.
  *

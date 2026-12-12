@@ -305,4 +305,16 @@ describe('la historia de la grilla: estadías con check-out', () => {
     expect(r.map((d) => d.salidas)).toEqual([0, 0, 1])
     expect(r.map((d) => d.ocupadas)).toEqual([1, 2, 1])
   })
+
+  it('la salida de un check-out anticipado se cuenta en su fecha prevista, no en hoy', () => {
+    // Tenía hasta el 14 y se fue antes. Se dibuja hasta hoy (no se sabe qué día
+    // se fue), pero la salida no puede «correrse» con el reloj: mañana volvería a
+    // contarse mañana. Va en la fecha prevista, la misma que usan el inicio y el
+    // listado de salidas.
+    const dias = listaDias('2026-12-11', 4) // 11, 12, 13, 14
+    const recortado = { ...estadia('a', '2026-12-10', HOY, 2, 'checkout'), salida: '2026-12-14' }
+    const r = resumenPorDia(dias, 10, [recortado])
+    expect(r.map((d) => d.salidas)).toEqual([0, 0, 0, 1])
+    expect(r.map((d) => d.ocupadas)).toEqual([1, 0, 0, 0])
+  })
 })

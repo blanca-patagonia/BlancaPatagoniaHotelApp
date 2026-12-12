@@ -35,6 +35,8 @@ import { SeccionEstadia, SeccionHuesped, type Reserva } from './seccion-datos'
 import { SeccionAcciones } from './seccion-acciones'
 import { SeccionEditarFicha, SeccionMudanza, SeccionReprogramar } from './seccion-cambios'
 
+export const metadata = { title: 'Ficha de la reserva — Blanca Patagonia' }
+
 /**
  * Ficha de una reserva.
  *

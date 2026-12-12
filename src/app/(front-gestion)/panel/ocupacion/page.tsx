@@ -48,6 +48,8 @@ import {
   botonClases,
 } from '../_components/ui'
 
+export const metadata = { title: 'Ocupación — Blanca Patagonia' }
+
 const LETRA_DIA = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
 /** Ventanas de días que se pueden mostrar en la grilla. */
 const VENTANAS = [14, 30] as const
@@ -308,6 +310,8 @@ export default async function OcupacionPage({
       periodo: tramoVisible.get(e)!,
       estado: e.estado,
       huespedes: e.huespedes ?? 1,
+      // La salida va en la fecha prevista aunque el tramo dibujado esté recortado.
+      salida: rangoDeEstadia.get(e)!.hasta,
     }))
 
   const resumen = resumenPorDia(dias, unidades.length, paraResumen)

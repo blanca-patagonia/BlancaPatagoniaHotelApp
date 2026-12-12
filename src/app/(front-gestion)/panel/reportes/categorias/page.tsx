@@ -27,6 +27,8 @@ import {
   Tarjeta,
 } from '../../_components/ui'
 
+export const metadata = { title: 'Venta por categoría — Blanca Patagonia' }
+
 /**
  * Venta por categoría.
  *

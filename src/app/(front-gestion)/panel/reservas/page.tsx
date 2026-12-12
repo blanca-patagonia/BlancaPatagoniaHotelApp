@@ -55,6 +55,8 @@ import { reservasConSaldoVencido } from '@/lib/reservas/atencion'
 import { enviarRecordatoriosLlegada } from './actions'
 import { formatearUSD } from '@/lib/domain/moneda'
 
+export const metadata = { title: 'Reservas — Blanca Patagonia' }
+
 interface Row {
   id: string
   codigo: string
@@ -116,6 +118,30 @@ interface Params {
 const MENSAJES_ERROR: Record<string, string> = {
   recordatorios:
     'No se pudieron leer las llegadas de mañana, así que no se anotó ningún recordatorio. Probá de nuevo.',
+}
+
+/*
+  En el teléfono quedan tres columnas (código, huésped y saldo) y no entraban en
+  356 px: la tabla medía 392 y el saldo, justo el dato por el que se mira la lista,
+  quedaba cortado a la derecha. Dos ajustes, sólo bajo `sm`: menos margen interno y
+  un código que se parte en un único lugar.
+*/
+const TD_ANGOSTO = TD.replace('px-4', 'px-3 sm:px-4')
+
+/**
+ * Código de reserva que, si no entra, se parte antes del último tramo
+ * («BP-261211-» / «251D») y en ningún otro lugar. Sin esto el navegador lo cortaba
+ * en cada guion y quedaba en tres renglones.
+ */
+function CodigoPartible({ codigo }: { codigo: string }) {
+  const corte = codigo.lastIndexOf('-') + 1
+  return (
+    <>
+      <span className="whitespace-nowrap">{codigo.slice(0, corte)}</span>
+      <wbr />
+      <span className="whitespace-nowrap">{codigo.slice(corte)}</span>
+    </>
+  )
 }
 
 export default async function ReservasPage({
@@ -600,7 +626,7 @@ export default async function ReservasPage({
                   <th className={`${TH} ${COL_SECUNDARIA}`}>Canal</th>
                   <th className={`${TH} ${COL_SECUNDARIA} text-right`}>{sinImpuestos ? 'Total sin IVA' : 'Total'}</th>
                   <th className={`${TH} text-right`}>Saldo</th>
-                  <th className={TH}>Estado</th>
+                  <th className={`${TH} ${COL_SECUNDARIA}`}>Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -610,15 +636,22 @@ export default async function ReservasPage({
                   const pago = saldos[i]
                   return (
                     <tr key={r.id} className={FILA}>
-                      <td className={`${TD} ${FRANJA_ESTADO[r.estado]}`}>
+                      <td className={`${TD_ANGOSTO} ${FRANJA_ESTADO[r.estado]}`}>
                         <Link
                           href={`/panel/reservas/${r.id}`}
                           className="font-medium text-lago-700 hover:underline"
                         >
-                          {r.codigo}
+                          <CodigoPartible codigo={r.codigo} />
                         </Link>
+                        {/* En el teléfono la columna de estado no entraba (quedaba
+                            cortada a la derecha): se pliega bajo el código. */}
+                        <span className="mt-1 block sm:hidden">
+                          <Etiqueta tono={TONO_ESTADO[r.estado]}>
+                            {ETIQUETAS_ESTADO_RESERVA[r.estado]}
+                          </Etiqueta>
+                        </span>
                       </td>
-                      <td className={`${TD} text-stone-700`}>
+                      <td className={`${TD_ANGOSTO} text-stone-700`}>
                         <span className="flex items-center gap-2.5">
                           {/* Iniciales: se reconoce a la persona antes de leer el nombre. */}
                           <span
@@ -682,7 +715,7 @@ export default async function ReservasPage({
                       {/* Saldo: la columna que decide si hay que llamar al
                           huésped. «Saldada» va con texto y no sólo en verde, para
                           que se lea sin distinguir colores. */}
-                      <td className={`${TD} tabular text-right whitespace-nowrap`}>
+                      <td className={`${TD_ANGOSTO} tabular text-right whitespace-nowrap`}>
                         {pago.saldada ? (
                           <span className="text-xs font-medium text-emerald-700">Saldada</span>
                         ) : (
@@ -691,7 +724,7 @@ export default async function ReservasPage({
                           </span>
                         )}
                       </td>
-                      <td className={TD}>
+                      <td className={`${TD} ${COL_SECUNDARIA}`}>
                         <Etiqueta tono={TONO_ESTADO[r.estado]}>
                           {ETIQUETAS_ESTADO_RESERVA[r.estado]}
                         </Etiqueta>
@@ -721,7 +754,7 @@ export default async function ReservasPage({
                   <td className="tabular px-4 py-2.5 text-right font-semibold whitespace-nowrap text-stone-900">
                     {formatearUSD(saldoPagina)}
                   </td>
-                  <td />
+                  <td className={COL_SECUNDARIA} />
                 </tr>
               </tfoot>
             </Tabla>

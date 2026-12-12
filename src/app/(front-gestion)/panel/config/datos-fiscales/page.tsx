@@ -8,6 +8,8 @@ import { guardarDatosFiscales } from '../fiscal.actions'
 import { CAMPO, Campo, Encabezado, Mensaje, Pagina, Tarjeta } from '../../_components/ui'
 import { BotonEnvio } from '../../_components/boton-envio'
 
+export const metadata = { title: 'Datos fiscales — Blanca Patagonia' }
+
 const MENSAJES_ERROR: Record<string, string> = {
   fiscales_rol:
     'Los datos fiscales del hotel los cambia administración: afectan todos los comprobantes que se emitan desde ese momento.',

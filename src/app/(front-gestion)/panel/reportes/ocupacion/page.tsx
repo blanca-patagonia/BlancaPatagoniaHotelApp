@@ -33,6 +33,8 @@ import {
 } from '../_componentes'
 import { Encabezado, Pagina, Tarjeta } from '../../_components/ui'
 
+export const metadata = { title: 'Ocupación, ADR y RevPAR — Blanca Patagonia' }
+
 /** Cantidad de columnas del gráfico de evolución, en cada vista. */
 const MESES_GRAFICO = 6
 const SEMANAS_GRAFICO = 8

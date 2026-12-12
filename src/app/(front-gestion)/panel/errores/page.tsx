@@ -27,6 +27,8 @@ import {
   type Tono,
 } from '../_components/ui'
 
+export const metadata = { title: 'Errores del sistema — Blanca Patagonia' }
+
 /**
  * Errores del servidor (Fase 2 de la auditoría, ADR 0029).
  *

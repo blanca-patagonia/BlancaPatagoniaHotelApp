@@ -17,6 +17,8 @@ import {
 } from '../_components/ui'
 import { Icono } from '../_components/iconos'
 
+export const metadata = { title: 'Buscar — Blanca Patagonia' }
+
 /**
  * Búsqueda global.
  *

@@ -5,6 +5,8 @@ import { esDireccion } from '@/lib/domain/permisos'
 import { Encabezado, Pagina, Tarjeta } from '../../../_components/ui'
 import { FormularioPromocion } from './formulario'
 
+export const metadata = { title: 'Nueva promoción — Blanca Patagonia' }
+
 /**
  * Alta de una promoción en su propia pantalla (regla de la Fase 15). Antes el
  * formulario estaba arriba de la tabla y un error lo vaciaba.

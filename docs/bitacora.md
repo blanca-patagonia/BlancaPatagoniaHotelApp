@@ -9727,3 +9727,16 @@ consumos de la cuenta y no comandas: se ve en vivo cargando una.
 alcanzó con tres archivos —el `vercel.json`, `traer-codigo.sh` y `package.json`—: los otros dos
 que se subían (`package-lock.json` y `next.config.ts`) ya no estaban en la caché de Vercel, y no
 hacen falta, porque el script los trae del propio commit antes de instalar.
+
+**Segunda pasada, ya sobre la demo publicada.** Cuatro retoques que aparecieron mirándola en
+vivo. La salida de un check-out anticipado se contaba en la fila resumen de la grilla el día en que
+se dibujaba el corte —hoy—, así que al día siguiente volvía a contarse: se «corría» con el reloj.
+Ahora el bloque se sigue dibujando hasta hoy, pero la salida se cuenta en la fecha prevista
+(`EstadiaGrilla.salida`), la misma que usan el inicio y la vista de salidas; con test. Todas las
+pestañas del panel se llamaban igual, «Blanca Patagonia — Gestión Hotelera», y con los informes
+abiertos aparte no había forma de distinguirlas: cada pantalla tiene su título. En el teléfono, la
+lista de reservas medía 392 px en 356 y cortaba a la derecha la columna de estado (y, al arreglar
+eso, el saldo): el estado se pliega bajo el código, el código se parte en un único lugar
+(«BP-261211-» / «251D») y las tres columnas que quedan tienen menos margen interno. En la ficha de
+la reserva el plan no entraba («Habitación y desayuno» salía cortado) y en Divisas los importes y
+el estado se partían en dos renglones.

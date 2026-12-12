@@ -29,6 +29,8 @@ import {
 } from '../_components/ui'
 import { cambiarEstadoUnidad, asignarMucama, asignarVarias } from './actions'
 
+export const metadata = { title: 'Housekeeping — Blanca Patagonia' }
+
 interface UnidadRow {
   id: string
   nombre: string

@@ -26,6 +26,8 @@ import type { NombreIcono } from '../_components/iconos'
 import { fechaHoraHotel } from '@/lib/fechas'
 import { registrarFalla } from '@/lib/acciones'
 
+export const metadata = { title: 'Auditoría — Blanca Patagonia' }
+
 /** Tablas auditadas: las que tienen un trigger de `registrar_auditoria`. */
 const TABLAS = ['pagos', 'tarifas', 'reservas', 'estadias'] as const
 type TablaAuditada = (typeof TABLAS)[number]

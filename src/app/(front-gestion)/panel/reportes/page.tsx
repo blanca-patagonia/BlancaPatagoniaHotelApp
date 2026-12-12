@@ -15,6 +15,8 @@ import {
   botonClases,
 } from '../_components/ui'
 
+export const metadata = { title: 'Reportes — Blanca Patagonia' }
+
 /**
  * Índice de informes.
  *

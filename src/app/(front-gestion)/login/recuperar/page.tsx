@@ -3,6 +3,8 @@ import { obtenerSesion } from '@/lib/auth/session'
 import { FormularioRecuperar } from './formulario'
 import { EscenarioLogin } from '../escenario'
 
+export const metadata = { title: 'Recuperar contraseña — Blanca Patagonia' }
+
 /**
  * Pedir el enlace para volver a entrar.
  *

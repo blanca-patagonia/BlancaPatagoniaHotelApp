@@ -5,6 +5,8 @@ import { BotonGoogle } from './boton-google'
 import { googleHabilitado } from './actions'
 import { EscenarioLogin } from './escenario'
 
+export const metadata = { title: 'Ingresar — Blanca Patagonia' }
+
 /**
  * Mensajes de los caminos que pueden fallar antes de tener sesión.
  *

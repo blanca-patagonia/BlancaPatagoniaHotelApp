@@ -43,6 +43,8 @@ import {
   Pagina,
 } from './_components/ui'
 
+export const metadata = { title: 'Inicio — Blanca Patagonia' }
+
 interface EstadiaDia {
   periodo: string
   estado: EstadoReserva

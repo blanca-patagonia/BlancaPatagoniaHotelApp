@@ -11,6 +11,8 @@ import { traerFacturasConFecha, traerPagosConMedio } from '../datos'
 import { SelectorDeMes, AvisoIncompleto, Variacion } from '../_componentes'
 import { BotonExportar, Encabezado, Mensaje, Pagina, Tarjeta } from '../../_components/ui'
 
+export const metadata = { title: 'Facturación y medios de cobro — Blanca Patagonia' }
+
 /** Cantidad de meses del gráfico de evolución. */
 const MESES_GRAFICO = 6
 

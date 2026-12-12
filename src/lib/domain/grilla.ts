@@ -129,9 +129,18 @@ export function claveEstado(estado: string): string {
 /** Lo mínimo que el resumen necesita saber de una estadía. */
 export interface EstadiaGrilla {
   unidadId: string
+  /** Las noches que se dibujan y se cuentan como ocupadas. */
   periodo: Periodo
   estado: EstadoReserva
   huespedes: number
+  /**
+   * Día en que la salida se cuenta, si no es el fin de `periodo`. Sólo cambia en
+   * un check-out anticipado, que se dibuja recortado en hoy (`periodoEnGrilla`):
+   * contarle la salida al fin recortado la haría «correrse» un día con cada día
+   * que pasa. Se cuenta en la fecha prevista, la misma que usan el inicio y la
+   * vista de salidas del listado de reservas.
+   */
+  salida?: string
 }
 
 export interface ResumenDia {
@@ -192,7 +201,7 @@ export function resumenPorDia(
       }
       if (e.periodo.desde === dia) llegadas++
       // La salida se cuenta el día del check-out, que NO es una noche ocupada.
-      if (e.periodo.hasta === dia) salidas++
+      if ((e.salida ?? e.periodo.hasta) === dia) salidas++
     }
 
     const ocupadas = Math.min(ocupadasEnDia.size, totalUnidades)
