@@ -222,7 +222,7 @@ contabilidad general, la liquidación de sueldos y la gestión interna del resta
 | RN-16 | La letra del comprobante se deriva de la condición frente al IVA del hotel y del huésped. |
 | RN-17 | La numeración fiscal es correlativa y sin saltos. |
 | RN-18 | El alojamiento de un turista residente en el exterior que paga desde el exterior está exento de IVA; la exención se deduce de esos dos datos, no se marca a mano. |
-| RN-19 | Prioridad de limpieza: primero las unidades sucias con llegada en el día. |
+| RN-19 | Prioridad de limpieza: primero las unidades sucias con una llegada en el día que todavía no se registró. |
 | RN-20 | Una reserva solo cambia de estado por las transiciones permitidas (Figura 41). |
 
 # 6. Análisis y Diseño del Producto
@@ -260,7 +260,8 @@ sus unidades sin superposiciones, cobre lo que corresponde y conozca sus resulta
 | 13 | Gerencia consulta un reporte | Externo | Calcula y muestra los indicadores. |
 | 14 | El administrador da de alta un usuario | Externo | Crea el usuario con su rol. |
 | 15 | Cada cinco minutos | Temporal | Envía los correos pendientes. |
-| 16 | Una vez por día | Temporal | Cancela las reservas pendientes vencidas y depura el registro de errores. |
+| 16 | Cada quince minutos | Temporal | Comprueba que la base de datos responda. |
+| 17 | Una vez por día | Temporal | Cancela las reservas pendientes vencidas y depura el registro de errores. |
 
 ## 6.2. Modelado de Paquetes
 
@@ -526,7 +527,7 @@ ficha, la vista estática y la vista dinámica.
 | 1. El recepcionista abre la reserva desde las salidas del día. | |
 | 2. El sistema muestra la cuenta consolidada: alojamiento, consumos, pagos y saldo. | 2.1. Si falta cargar un consumo, se carga antes de continuar (CU-03). |
 | 3. El recepcionista cobra el saldo y registra el pago, indicando el medio y la moneda. | 3.1. Si el huésped paga en pesos, el sistema convierte el importe a la cotización de venta del día y guarda la cotización aplicada. 3.2. Si no queda saldo, se omite este paso. |
-| 4. Pulsa «Check-out» y confirma. | 4.1. Si otro puesto ya había hecho el check-out, el sistema avisa y no lo repite. |
+| 4. Pulsa «Check-out» y confirma. | 4.1. Si queda saldo sin cobrar, la confirmación lo advierte con el importe antes de seguir. 4.2. Si otro puesto ya había hecho el check-out, el sistema avisa y no lo repite. |
 | 5. El sistema cierra la estadía, libera la unidad y genera la encuesta de satisfacción. | |
 | 6. El recepcionista pulsa «Emitir factura» y confirma. | 6.1. Si la reserva ya tenía factura, el sistema muestra la existente y no emite otra. |
 | 7. El sistema determina el tipo de comprobante según la condición frente al IVA del hotel y del huésped. | 7.1. Si el huésped reside en el exterior y pagó desde el exterior, el alojamiento se factura exento de IVA y el comprobante indica el motivo. |

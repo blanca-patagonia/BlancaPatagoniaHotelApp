@@ -180,13 +180,13 @@ Las pruebas son automáticas y se organizan por tipo, de lo más aislado a lo m�
 
 | Tipo | Qué verifica | Archivos |
 |---|---|---|
-| Dominio | Las reglas de negocio puras: precios, cancelación, estados, facturación, métricas. Sin base de datos. | 71 |
+| Dominio | Las reglas de negocio puras: precios, cancelación, estados, facturación, métricas. Sin base de datos. | 73 |
 | Servicios | La lógica del servidor con sus dependencias simuladas: pasarelas, correo, cotización. | 16 |
-| Acciones | Las operaciones del panel y del portal. | 10 |
-| Base de datos | El comportamiento real de PostgreSQL: la restricción anti-sobreventa, los permisos por rol, las funciones y los disparadores. | 27 |
-| Arquitectura | Reglas de diseño que se comprueban leyendo el código: que toda operación verifique el rol, que ninguna tabla guarde datos de tarjeta, que las capas no se mezclen. | 15 |
+| Acciones | Las operaciones del panel y del portal. | 13 |
+| Base de datos | El comportamiento real de PostgreSQL: la restricción anti-sobreventa, los permisos por rol, las funciones y los disparadores. | 29 |
+| Arquitectura | Reglas de diseño que se comprueban leyendo el código: que toda operación verifique el rol, que ninguna tabla guarde datos de tarjeta, que las capas no se mezclen. | 17 |
 | Componentes | Formularios de la interfaz en un navegador simulado. | 3 |
-| **Total** | | **142** |
+| **Total** | | **151** |
 
 A esto se suma un recorrido de punta a punta con un navegador real, que abre todas las
 pantallas del panel.
@@ -209,8 +209,8 @@ esquema se pueda reconstruir completo. Los casos centrales son:
 
 ## 8.3. Resultados
 
-La última ejecución completa, del 22 de noviembre de 2026, corrió los 149 archivos de prueba:
-**1.840 pruebas, todas aprobadas y ninguna omitida**. La captura de esa ejecución y la de la
+La última ejecución completa, del 12 de diciembre de 2026, corrió los 151 archivos de prueba:
+**1.885 pruebas, todas aprobadas y ninguna omitida**. La captura de esa ejecución y la de la
 verificación automática del repositorio están en el Anexo E.
 
 En el recorrido de pantallas se abrieron las 35 pantallas fijas del panel y 11 rutas del
@@ -218,6 +218,10 @@ portal: todas respondieron correctamente, sin errores en la consola del navegado
 rotos. Además se ejecutaron sobre una base de demostración los cinco casos de uso principales
 de punta a punta, desde la interfaz: una reserva desde el portal con el pago de la seña,
 check-in, carga de consumos, registro de pagos, check-out y emisión de la factura.
+
+El 12 de diciembre de 2026 se repitió el recorrido sobre la demo publicada, con cada uno de los
+cuatro roles, en computadora y en teléfono, incluidas las operaciones que escriben datos. Los
+defectos que aparecieron se corrigieron y la demo se volvió a publicar.
 
 ## 8.4. Integración continua
 
@@ -263,6 +267,21 @@ para que nunca quede funcionando con un simulador sin que nadie lo haya decidido
 | Mantenimiento | Una vez por día | Cancela las reservas pendientes vencidas y depura el registro de errores. |
 
 El tablero de inicio avisa a la dirección si alguna de estas tareas dejó de ejecutarse.
+
+**Plan de implementación**
+
+El cambio de sistema nunca se hace en temporada alta: entre el 20 de diciembre y el 28 de
+febrero el hotel trabaja a plena ocupación. Los plazos se cuentan desde la entrega del sistema.
+
+| Etapa | Momento | Qué se hace |
+|---|---|---|
+| Instalación | Primeras tres semanas | Se publica el sistema con las cuentas propias del hotel, siguiendo los pasos anteriores, y se da de alta al personal. |
+| Capacitación | A los 21 días | Cada persona aprende a usar el sistema según su rol, con la sección de Ayuda como material de consulta. |
+| Marcha blanca | A los 28 días | Se trabaja en paralelo con Winpax y se comparan los resultados. |
+| Producción | 1 de marzo de 2027 | Se deja Winpax. Es el primer día después de la temporada alta. |
+
+Si en la marcha blanca aparecen diferencias, el pase a producción se mueve al 5 de abril de
+2027, inicio de la temporada baja.
 
 ## 9.2. Hardware mínimo y óptimo
 

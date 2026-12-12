@@ -9740,3 +9740,44 @@ eso, el saldo): el estado se pliega bajo el código, el código se parte en un �
 («BP-261211-» / «251D») y las tres columnas que quedan tienen menos margen interno. En la ficha de
 la reserva el plan no entraba («Habitación y desayuno» salía cortado) y en Divisas los importes y
 el estado se partían en dos renglones.
+
+## 2026-12-12 · Tesis: revisión completa contra el código, la demo y la presentación
+
+**Qué.** Después de la recorrida de la demo se releyó la tesis entera (`docs/1-tesis/parte-*.md`)
+contra el código, la base de la demo y la presentación, y se rearmó el Word con
+`docs/1-tesis/armar-docx.sh` (117 páginas, 80 títulos, 63 figuras).
+
+**Lo que estaba mal y se corrigió.**
+- La tabla de pruebas de la sección 8.1 sumaba 142 archivos mientras el texto decía 149. Hoy son
+  73 de dominio, 16 de servicios, 13 de acciones, 29 de base de datos, 17 de arquitectura y 3 de
+  componentes: 151.
+- La última corrida completa citada (8.3, Anexo E y Figura 62) era la del 22/11. Se corrió de
+  nuevo `npm run test:aislado`, contra la base aislada: 151 archivos y 1.885 pruebas, todas
+  aprobadas y ninguna salteada. Se rehízo la Figura 62 con esa salida, sin el bloque de la
+  credencial, igual que la anterior. La presentación (diapositiva 12) pasó de 1.840 a 1.885.
+- El Anexo A decía que la temporada alta iba hasta el «29/02 de 2026»: 2026 no es bisiesto, y el
+  `seed.sql` la corta el 28/02.
+- Las cabañas figuraban «hasta 7 personas» y «USD 130–340»: esa cabaña se dio de baja en la 0107.
+  Hoy son hasta 6 personas y USD 130–310 en las que tienen tarifa. Faltaba la Triple en la tabla
+  de precios (USD 160–215), y «habitaciones Single» se lee como un tipo físico que no existe: es la
+  Standard en uso single.
+- La ocupación del 86 % de marzo decía «temporada alta», pero el propio Anexo A pone marzo en
+  temporada media. Ahora dice que es un dato del informe gerencial.
+- Cuatro capturas estaban viejas o con fechas en formato de EE. UU. (11/24/2026): las figuras 10,
+  17, 42 y 43. Se tomaron de nuevo de la demo con el navegador en es-AR y la misma ventana que las
+  originales. Para eso se activó por un momento el usuario temporal de QA, y después se volvió a
+  desactivar.
+
+**Lo que se sumó para que la tesis diga lo mismo que la presentación y el código.** El plan de
+implementación en 9.1 (instalación, capacitación a los 21 días, marcha blanca en paralelo con
+Winpax a los 28, producción el 01/03/2027 y, si hay diferencias, el 05/04/2027). El chequeo de
+salud cada quince minutos en la lista de acontecimientos. La RN-19 con la condición de que la
+llegada todavía no se haya registrado (`esperaLlegadaHoy`). El aviso de saldo sin cobrar al
+confirmar el check-out en el CU-04 (`confirmacionCheckout`). Y la recorrida de la demo del 12/12
+en 8.3.
+
+**Lo que queda abierto, para decidir con el equipo o con el hotel.** El 86 % no cierra con las 530
+habitaciones ocupadas del mismo informe (530 / (37 × 31) = 46 %). Es un dato del hotel, así que no
+se cambió y hay que preguntarlo. Upsala y Moreno siguen sin tarifa. Y la factura impresa todavía
+dice «queda documentada en el ADR 0012», que en la tesis se cruza con ADR = tarifa promedio: se
+arregla en el código y obliga a volver a publicar la demo.

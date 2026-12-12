@@ -94,9 +94,9 @@ Parque Nacional Los Glaciares, declarado Patrimonio de la Humanidad por la UNESC
 
 **Distribución de espacios físicos**
 
-- **Hostería boutique:** habitaciones Single, Doble Standard, Doble Superior, Triple y Suite
-  Principal. Todas con vista al Lago Argentino e hidromasaje.
-- **Complejo de cabañas:** unidades de 1, 2 y 3 dormitorios con capacidad de hasta 7 personas.
+- **Hostería boutique:** habitaciones Doble Standard (que también se vende en uso single),
+  Doble Superior, Triple y Suite Principal. Todas con vista al Lago Argentino e hidromasaje.
+- **Complejo de cabañas:** unidades de 1, 2 y 3 dormitorios con capacidad de hasta 6 personas.
 - **Recepción / lobby:** área de atención al huésped, check-in / check-out y oficina
   administrativa.
 - **Restaurante:** servicio de desayuno buffet incluido en la tarifa; menú a la carta para
@@ -127,8 +127,9 @@ Aeropuerto Internacional en el año 2000.
 |---|---|---|---|
 | Alojamiento | Single / Doble Standard | Vista al lago, desayuno incluido | USD 120–177 |
 | Alojamiento | Doble Superior | Vista panorámica, hidromasaje | USD 139–195 |
+| Alojamiento | Triple | Hasta 3 personas, desayuno incluido | USD 160–215 |
 | Alojamiento | Suite Principal | Piso alto, vista de 180° al lago | USD 190–225 |
-| Cabañas | 1 a 3 dormitorios | Hasta 7 personas, equipamiento completo | USD 130–340 |
+| Cabañas | 1 a 3 dormitorios | Hasta 6 personas, equipamiento completo | USD 130–310 |
 | Paquetes | Perito Moreno | Alojamiento + traslado + entrada al parque | Desde USD 320 |
 | Paquetes | Todo Glaciares | Paquete de 4 noches + excursiones | Desde USD 750 |
 | Gastronomía | Restaurante | Desayuno incluido. Menú a la carta | Variable |
@@ -162,7 +163,7 @@ unidades que usa recepción, también provista por el hotel: en total, 37 unidad
 | Cabañas | 22 cabañas | En cinco complejos: Bolados (7), Spegazzini (5), Onelli (4), Moreno (3) y Upsala (3) |
 | Pernoctes (marzo 2026) | 1.175 | Dato real del informe gerencial |
 | Habitaciones ocupadas | 530 | Dato real de marzo de 2026 |
-| Ocupación promedio | 86 % | Temporada alta |
+| Ocupación promedio | 86 % | Dato real del informe gerencial |
 | Tarifa promedio | USD 131 | Precio promedio por noche vendida |
 | Pick-up mensual | 351 reservas | USD 132.479 en el mes |
 | Ventas del restaurante | $ 11.923.925 | Ingreso gastronómico mensual |
@@ -463,7 +464,7 @@ trabajo.
 |---|---|
 | Baja | 01/09 al 30/09 de 2025 · 05/04 al 31/05 de 2026 |
 | Media | 01/10 al 31/10 de 2025 · 01/12 al 19/12 de 2025 · 01/03 al 28/03 de 2026 |
-| Alta | 01/11 al 30/11 de 2025 · 20/12 de 2025 al 29/02 de 2026 · 29/03 al 04/04 de 2026 |
+| Alta | 01/11 al 30/11 de 2025 · 20/12 de 2025 al 28/02 de 2026 · 29/03 al 04/04 de 2026 |
 
 **Política de cancelación**
 
@@ -557,11 +558,11 @@ credenciales se entregan aparte.
 
 **Resultado de las pruebas.** La Figura 62 muestra la salida de la ejecución completa de las
 pruebas automáticas contra una base de datos aislada, creada desde cero con las migraciones
-del repositorio: 149 archivos y 1.840 pruebas aprobadas, ninguna omitida.
+del repositorio: 151 archivos y 1.885 pruebas aprobadas, ninguna omitida.
 
 ![Resultado de las pruebas](figuras/anexos/evidencia-pruebas.png)
 
-**Figura 62.** Ejecución completa de las pruebas automáticas, 22 de noviembre de 2026 (2026). Fuente: elaboración propia, captura de la terminal (se omite el bloque con la credencial de la base de pruebas).
+**Figura 62.** Ejecución completa de las pruebas automáticas, 12 de diciembre de 2026 (2026). Fuente: elaboración propia, captura de la terminal (se omite el bloque con la credencial de la base de pruebas).
 
 **Verificación automática del repositorio.** Cada cambio que se sube al repositorio dispara la
 verificación de integración continua (sección 8.4). La Figura 63 muestra una ejecución
