@@ -7,6 +7,7 @@ import { emitirFactura } from '../factura.actions'
 import { proveedoresHabilitados, nombreClave } from '@/lib/payments'
 import { MEDIOS_DE_COBRO, MONEDA_BASE, motivoNoSeCobra } from '@/lib/domain/cobro'
 import { estadoDeCobro } from '@/lib/reservas/cobro'
+import { urlDelSitio } from '@/lib/env'
 import { MONEDAS_EXTRANJERAS, ETIQUETAS_MONEDA, formatearLocal } from '@/lib/domain/divisas'
 import { motivoNoFacturable, MENSAJES_NO_FACTURABLE } from '@/lib/domain/facturacion'
 import {
@@ -641,7 +642,10 @@ export function CobroEnLinea({
                   en silencio si el navegador lo bloquea. Un texto que se puede
                   leer y seleccionar funciona siempre. */}
               <p className="mt-1 break-all rounded border border-stone-200 bg-white px-2 py-1.5 font-mono text-xs text-stone-600 select-all">
-                {l.url}
+                {/* Completo, con el dominio: el simulador guarda la ruta
+                    relativa (`/pago-simulado?…`), que sirve para redirigir
+                    dentro del sitio pero no para mandarla por WhatsApp. */}
+                {new URL(l.url, urlDelSitio()).toString()}
               </p>
 
               <p className="mt-1 text-xs text-stone-500">

@@ -1,18 +1,18 @@
 import Link from 'next/link'
 import { requerirAcceso } from '@/lib/auth/session'
 import { crearClienteServidor } from '@/lib/supabase/server'
-import {
-  ESTADOS_ACTIVOS,
-  ETIQUETAS_ESTADO_RESERVA,
-  type EstadoReserva,
-} from '@/lib/domain/reservas'
+import { ETIQUETAS_ESTADO_RESERVA, type EstadoReserva } from '@/lib/domain/reservas'
 import {
   ESTADOS_HK,
   ETIQUETAS_ESTADO_HK,
   type EstadoHousekeeping,
 } from '@/lib/domain/unidades'
 import {
+  bloquesRepitenCategorias,
   claveEstado,
+  ESTADOS_EN_GRILLA,
+  periodoEnGrilla,
+  prevaleceEnCelda,
   resumenPorDia,
   tonoOcupacion,
   totalesDeVentana,
@@ -47,6 +47,8 @@ import {
   Tarjeta,
   botonClases,
 } from '../_components/ui'
+
+export const metadata = { title: 'Ocupación — Blanca Patagonia' }
 
 const LETRA_DIA = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
 /** Ventanas de días que se pueden mostrar en la grilla. */
@@ -89,6 +91,8 @@ const COLOR_ESTADIA: Record<string, string> = {
   confirmada: 'bg-lago-500 text-white',
   pagada: 'bg-emerald-500 text-white',
   in_house: 'bg-lenga-500 text-white',
+  // Apagado a propósito: es historia, no algo que haya que atender.
+  checkout: 'bg-stone-200 text-stone-600',
 }
 
 /**
@@ -167,7 +171,8 @@ export default async function OcupacionPage({
   const sp = await searchParams
 
   const hoy = hoyISO()
-  const desde = /^\d{4}-\d{2}-\d{2}$/.test(sp.desde ?? '') ? sp.desde! : hoy
+  // Una fecha con forma válida pero imposible (2026-13-45) hacía lanzar a `sumarDias`.
+  const desde = /^\d{4}-\d{2}-\d{2}$/.test(sp.desde ?? '') && !Number.isNaN(Date.parse(`${sp.desde}T00:00:00Z`)) ? sp.desde! : hoy
   const ventana = VENTANAS.includes(Number(sp.dias) as (typeof VENTANAS)[number])
     ? Number(sp.dias)
     : VENTANA_DEFECTO
@@ -195,8 +200,14 @@ export default async function OcupacionPage({
       .select(
         'unidad_id, periodo, estado, huespedes, reserva:reservas(id, codigo, total, huesped:huespedes!reservas_huesped_id_fkey(apellido, nombre))',
       )
-      .in('estado', [...ESTADOS_ACTIVOS])
-      .overlaps('periodo', rangoISO(desde, hasta)),
+      // Con `checkout`: sin él, la grilla borraba la historia apenas recepción
+      // hacía el check-out (ver `ESTADOS_EN_GRILLA`).
+      .in('estado', [...ESTADOS_EN_GRILLA])
+      // Un día antes de la ventana: una estadía que TERMINA el primer día
+      // visible no ocupa ninguna noche de la ventana (el fin es excluido), así
+      // que con el rango exacto no venía, y la fila «Salidas» del primer día
+      // —que por omisión es HOY— marcaba siempre cero.
+      .overlaps('periodo', rangoISO(sumarDias(desde, -1), hasta)),
   ])
   registrarFalla(eUnidades, 'ocupacion:unidades')
   registrarFalla(eEstadias, 'ocupacion:estadias')
@@ -214,6 +225,11 @@ export default async function OcupacionPage({
   // quiera, y una lista codificada mostraría opciones que no existen.
   const bloques = [...new Set(todasUnidades.map((u) => u.bloque).filter(Boolean))].sort()
   const pisos = [...new Set(todasUnidades.map((u) => u.piso).filter(Boolean))].sort()
+  // Si cada bloque es exactamente una categoría (en este hotel: «Hostería» y
+  // «Cabañas»), la fila de bloques repite la de Hostería / Cabañas y no se muestra.
+  const filtroBloqueRepetido = bloquesRepitenCategorias(
+    todasUnidades.map((u) => ({ bloque: u.bloque, categoria: u.tipo?.categoria })),
+  )
 
   let unidades = categoria
     ? todasUnidades.filter((u) => u.tipo?.categoria === categoria)
@@ -251,16 +267,30 @@ export default async function OcupacionPage({
   */
   const rangoDeEstadia = new Map<EstadiaRow, { desde: string; hasta: string }>()
   const ocupacionPorUnidad: Record<string, TramoDeUnidad[]> = {}
+  // El tramo que se dibuja y se cuenta: igual al período, salvo en un check-out
+  // anticipado, que se corta en hoy (`periodoEnGrilla`). `rangoDeEstadia` sigue
+  // guardando el período ENTERO, que es el que da el precio por noche.
+  const tramoVisible = new Map<EstadiaRow, { desde: string; hasta: string }>()
   for (const e of estadias) {
     const p = parsearPeriodo(e.periodo)
     rangoDeEstadia.set(e, p)
-    ;(ocupacionPorUnidad[e.unidad_id] ??= []).push({
-      reservaId: e.reserva?.id ?? '',
-      desde: p.desde,
-      hasta: p.hasta,
-    })
+    const tramo = periodoEnGrilla(e.estado, p, hoy)
+    if (!tramo) continue
+    tramoVisible.set(e, tramo)
+    // Un check-out ya no ocupa la habitación: no puede chocar con un arrastre.
+    if (e.estado !== 'checkout') {
+      ;(ocupacionPorUnidad[e.unidad_id] ??= []).push({
+        reservaId: e.reserva?.id ?? '',
+        desde: p.desde,
+        hasta: p.hasta,
+      })
+    }
     const mapa = porUnidad.get(e.unidad_id) ?? new Map<string, EstadiaRow>()
-    for (const dia of dias) if (contieneDia(p, dia)) mapa.set(dia, e)
+    for (const dia of dias) {
+      if (contieneDia(tramo, dia) && prevaleceEnCelda(mapa.get(dia)?.estado, e.estado)) {
+        mapa.set(dia, e)
+      }
+    }
     porUnidad.set(e.unidad_id, mapa)
   }
 
@@ -274,12 +304,14 @@ export default async function OcupacionPage({
   // cabañas, la ocupación tiene que ser la de las cabañas.
   const idsVisibles = new Set(unidades.map((u) => u.id))
   const paraResumen: EstadiaGrilla[] = estadias
-    .filter((e) => idsVisibles.has(e.unidad_id))
+    .filter((e) => idsVisibles.has(e.unidad_id) && tramoVisible.has(e))
     .map((e) => ({
       unidadId: e.unidad_id,
-      periodo: parsearPeriodo(e.periodo),
+      periodo: tramoVisible.get(e)!,
       estado: e.estado,
       huespedes: e.huespedes ?? 1,
+      // La salida va en la fecha prevista aunque el tramo dibujado esté recortado.
+      salida: rangoDeEstadia.get(e)!.hasta,
     }))
 
   const resumen = resumenPorDia(dias, unidades.length, paraResumen)
@@ -444,8 +476,10 @@ export default async function OcupacionPage({
             Los valores salen de los datos, no de una lista fija: el hotel nombra
             sus sectores como quiera, y una lista codificada ofrecería opciones
             inexistentes. Si no hay ningún bloque o piso cargado, el filtro no
-            aparece — un desplegable vacío es peor que ninguno. */}
-        {bloques.length > 1 && (
+            aparece — un desplegable vacío es peor que ninguno. Tampoco aparece
+            si los bloques coinciden con las categorías: serían los mismos
+            botones de arriba con otro nombre. */}
+        {bloques.length > 1 && !filtroBloqueRepetido && (
           <div className="flex flex-wrap gap-1.5">
             <Chip href={`/panel/ocupacion${construirQuery(vigentes, { bloque: undefined })}`} activo={!bloque}>
               Todo el predio
@@ -783,14 +817,6 @@ export default async function OcupacionPage({
                               Limpieza de {u.nombre}: {ETIQUETAS_ESTADO_HK[u.estado]}
                             </span>
                           </Link>
-                          <Link
-                            href={`/panel/mantenimiento/nueva?unidad=${u.id}`}
-                            title={`Reportar un desperfecto en ${u.nombre}`}
-                            className="text-stone-400 transition hover:text-lenga-700"
-                          >
-                            <Icono nombre="mantenimiento" tam={14} />
-                            <span className="sr-only">Reportar desperfecto en {u.nombre}</span>
-                          </Link>
                         </span>
                       </div>
                     </td>
@@ -878,7 +904,7 @@ export default async function OcupacionPage({
                       )
                       return (
                         <td key={dia} className="px-0.5 py-1.5" title={etiqueta}>
-                          {e.reserva ? (
+                          {e.reserva && e.estado !== 'checkout' ? (
                             /* Sigue siendo un enlace a la ficha: con el dedo
                                y con teclado no hay arrastre, y ése es el
                                camino que queda. Los data-* los lee el
@@ -902,6 +928,17 @@ export default async function OcupacionPage({
                             >
                               {bloque}
                             </Link>
+                          ) : e.reserva ? (
+                            /* Una estadía terminada se abre igual, pero no
+                               se arrastra: ya no ocupa la habitación, y
+                               mudarla no tiene sentido (el dominio la
+                               rechazaría como «finalizada»). */
+                            <Link
+                              href={`/panel/reservas/${e.reserva.id}`}
+                              className="block transition hover:opacity-80"
+                            >
+                              {bloque}
+                            </Link>
                           ) : (
                             bloque
                           )}
@@ -922,9 +959,20 @@ export default async function OcupacionPage({
                 Va en `tfoot` y no en `tbody` porque semánticamente es el
                 resumen de la tabla, y así un lector de pantalla lo anuncia como
                 tal, y queda pegada abajo del scrollport de la grilla. */}
-            <tfoot className="sticky bottom-0 z-20 border-t-2 border-stone-300 bg-stone-50 text-xs">
-              {FILAS_RESUMEN.map((fila) => (
-                <tr key={fila.clave} className="border-t border-stone-200 first:border-t-0">
+            {/* Las líneas entre filas son sombras internas de cada celda y no
+                bordes: con `border-collapse` el borde lo dibuja la tabla y NO
+                acompaña al pegado, así que por esa franja de un píxel se veían
+                las reservas que pasaban por debajo. */}
+            <tfoot className="sticky bottom-0 z-20 bg-stone-50 text-xs">
+              {FILAS_RESUMEN.map((fila, i) => (
+                <tr
+                  key={fila.clave}
+                  className={
+                    i === 0
+                      ? '[&>*]:shadow-[inset_0_2px_0_var(--color-stone-300)]'
+                      : '[&>*]:shadow-[inset_0_1px_0_var(--color-stone-200)]'
+                  }
+                >
                   <th
                     scope="row"
                     className="sticky left-0 z-30 bg-stone-50 px-3 py-1 text-left font-medium whitespace-nowrap text-stone-600"
@@ -947,7 +995,11 @@ export default async function OcupacionPage({
                                 ? 'bg-calafate-100 text-calafate-900'
                                 : r.dia === hoy
                                   ? 'bg-lago-50 text-stone-700'
-                                  : 'text-stone-600'
+                                  : // Fondo propio en CADA celda: el del
+                                    // `tfoot` no viaja con el pegado, y sin
+                                    // éste se transparentaban las reservas
+                                    // que pasaban por debajo.
+                                    'bg-stone-50 text-stone-600'
                         }`}
                       >
                         {/* El valor exacto está escrito: el color sólo responde
@@ -979,7 +1031,7 @@ export default async function OcupacionPage({
           grilla se pueda leer sin distinguir colores. */}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-stone-500">
         <span className="font-medium text-stone-600">Referencia:</span>
-        {(['pendiente', 'confirmada', 'pagada', 'in_house'] as const).map((e) => (
+        {(['pendiente', 'confirmada', 'pagada', 'in_house', 'checkout'] as const).map((e) => (
           <span key={e} className="flex items-center gap-1.5">
             <span
               className={`inline-flex size-4 items-center justify-center rounded text-[9px] font-bold ${

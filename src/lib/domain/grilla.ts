@@ -22,7 +22,7 @@
  */
 
 import { contieneDia, type Periodo } from '../fechas'
-import type { EstadoReserva } from './reservas'
+import { ESTADOS_ACTIVOS, type EstadoReserva } from './reservas'
 
 /* ───────────────────────────────────────────────── claves de estado ──── */
 
@@ -50,6 +50,73 @@ export const CLAVE_ESTADO: Record<string, string> = {
   confirmada: 'C',
   pagada: '$',
   in_house: 'H',
+  // Una estadía terminada: el tilde dice «ya se fue» sin sumar otra letra que
+  // se confunda con las de arriba.
+  checkout: '✓',
+}
+
+/* ──────────────────────────────────────────── qué estadías se dibujan ──── */
+
+/**
+ * Estados que la grilla dibuja: los que ocupan inventario **más** `checkout`.
+ *
+ * ── Por qué entra el check-out ───────────────────────────────────────────────
+ *
+ * La grilla leía sólo `ESTADOS_ACTIVOS`, y `checkout` no es activo: es terminal,
+ * y la habitación ya no está tomada. El efecto era que la grilla **borraba la
+ * historia**: apenas recepción hacía el check-out, la estadía desaparecía. La
+ * fila de «Salidas» del día marcaba cero después de que se fueran siete
+ * huéspedes, y al navegar a la semana pasada el hotel se veía casi vacío
+ * mientras el informe de ocupación —que sí cuenta el check-out, porque esas
+ * noches se durmieron y se cobraron— decía 95 %. El enlace «Ver ese día en la
+ * grilla» de los días pico abría una grilla que contradecía al informe.
+ *
+ * `cancelada` y `no_show` siguen afuera: nadie durmió esas noches.
+ */
+export const ESTADOS_EN_GRILLA: readonly EstadoReserva[] = [
+  ...ESTADOS_ACTIVOS,
+  'checkout',
+]
+
+/**
+ * El tramo de una estadía que la grilla dibuja y cuenta.
+ *
+ * Para todo estado menos `checkout` es el período entero. Un check-out, en
+ * cambio, puede haber sido **anticipado**: el huésped tenía hasta el 15 y se fue
+ * el 12. Esas noches que no durmió no están ocupadas —la habitación ya se puede
+ * vender, porque la restricción de exclusión (ADR 0002) sólo mira los estados
+ * activos— y dibujarlas haría ver tomada una habitación libre, o pisaría a la
+ * reserva que la ocupó después.
+ *
+ * La base no guarda el día exacto en que se hizo el check-out, así que se corta
+ * en **hoy**: lo que queda de hoy en adelante seguro no está ocupado. Un
+ * check-out a término (el caso de casi todos) no se ve afectado, porque su fin
+ * ya es anterior o igual a hoy.
+ *
+ * Devuelve `null` si no queda ninguna noche para dibujar: un check-out hecho el
+ * mismo día de la llegada.
+ */
+export function periodoEnGrilla(
+  estado: EstadoReserva,
+  periodo: Periodo,
+  hoy: string,
+): Periodo | null {
+  if (estado !== 'checkout' || periodo.hasta <= hoy) return periodo
+  if (periodo.desde >= hoy) return null
+  return { desde: periodo.desde, hasta: hoy }
+}
+
+/**
+ * Si dos estadías caen en la misma celda, cuál se dibuja.
+ *
+ * Sólo pasa entre un check-out anticipado del pasado (que se corta en hoy, ver
+ * arriba) y la reserva que ocupó la habitación después. Gana siempre la que
+ * **ocupa** la unidad: es la que importa para vender y la única que se puede
+ * arrastrar.
+ */
+export function prevaleceEnCelda(actual: EstadoReserva | undefined, nueva: EstadoReserva): boolean {
+  if (actual === undefined) return true
+  return actual === 'checkout' && nueva !== 'checkout'
 }
 
 /** Clave de un estado, con respaldo por si aparece uno nuevo sin mapear. */
@@ -62,9 +129,18 @@ export function claveEstado(estado: string): string {
 /** Lo mínimo que el resumen necesita saber de una estadía. */
 export interface EstadiaGrilla {
   unidadId: string
+  /** Las noches que se dibujan y se cuentan como ocupadas. */
   periodo: Periodo
   estado: EstadoReserva
   huespedes: number
+  /**
+   * Día en que la salida se cuenta, si no es el fin de `periodo`. Sólo cambia en
+   * un check-out anticipado, que se dibuja recortado en hoy (`periodoEnGrilla`):
+   * contarle la salida al fin recortado la haría «correrse» un día con cada día
+   * que pasa. Se cuenta en la fecha prevista, la misma que usan el inicio y la
+   * vista de salidas del listado de reservas.
+   */
+  salida?: string
 }
 
 export interface ResumenDia {
@@ -125,7 +201,7 @@ export function resumenPorDia(
       }
       if (e.periodo.desde === dia) llegadas++
       // La salida se cuenta el día del check-out, que NO es una noche ocupada.
-      if (e.periodo.hasta === dia) salidas++
+      if ((e.salida ?? e.periodo.hasta) === dia) salidas++
     }
 
     const ocupadas = Math.min(ocupadasEnDia.size, totalUnidades)
@@ -212,4 +288,44 @@ export function totalesDeVentana(resumen: readonly ResumenDia[]): TotalesVentana
     salidas,
     diaMasCargado,
   }
+}
+
+/* ─────────────────────────────────────────── filtro por bloque ──── */
+
+/**
+ * ¿El filtro por bloque repite el de categoría?
+ *
+ * La grilla filtra por categoría (Hostería / Cabañas) y por bloque, el sector
+ * físico del predio que se carga en cada unidad (migración 0042). En este hotel
+ * los dos coinciden: el bloque «Hostería» son las habitaciones y el bloque
+ * «Cabañas» son las cabañas. La pantalla mostraba entonces dos filas de botones
+ * que hacían lo mismo —«Todo / Hostería / Cabañas» y «Todo el predio / Cabañas /
+ * Hostería»—, y quien la usa no tiene cómo saber que son iguales.
+ *
+ * Repite cuando cada bloque tiene una sola categoría y cada categoría está en un
+ * solo bloque. Si hay una unidad sin bloque, no repite: filtrar por un bloque ya
+ * deja afuera a una unidad que la categoría incluye. Y si un día el hotel parte
+ * la hostería en dos alas, el filtro vuelve a aparecer solo, porque ahí sí dice
+ * algo que la categoría no.
+ */
+export function bloquesRepitenCategorias(
+  unidades: readonly { bloque: string; categoria: string | null | undefined }[],
+): boolean {
+  if (unidades.length === 0) return false
+  const categoriasPorBloque = new Map<string, Set<string>>()
+  const bloquesPorCategoria = new Map<string, Set<string>>()
+  const sumar = (mapa: Map<string, Set<string>>, clave: string, valor: string) => {
+    const conjunto = mapa.get(clave) ?? new Set<string>()
+    conjunto.add(valor)
+    mapa.set(clave, conjunto)
+  }
+  for (const { bloque, categoria } of unidades) {
+    if (!bloque || !categoria) return false
+    sumar(categoriasPorBloque, bloque, categoria)
+    sumar(bloquesPorCategoria, categoria, bloque)
+  }
+  return (
+    [...categoriasPorBloque.values()].every((c) => c.size === 1) &&
+    [...bloquesPorCategoria.values()].every((b) => b.size === 1)
+  )
 }

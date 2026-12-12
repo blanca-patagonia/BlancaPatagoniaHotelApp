@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["gru1"],
+  "installCommand": "COMMIT=9bee2ed5590272c75b90bce9b8fc4b0a4a4ce618 bash traer-codigo.sh && npm install",
+  "functions": {
+    "src/app/**/*": {
+      "regions": ["gru1"]
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/mantenimiento",
+      "schedule": "40 6 * * *"
+    }
+  ]
+}

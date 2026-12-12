@@ -9,6 +9,8 @@ import { registrarFalla } from '@/lib/acciones'
 import { CAMPO, Campo, Etiqueta, Encabezado, FILA, Mensaje, TD, TH, Tabla, Tarjeta, Pagina, botonClases } from '../../_components/ui'
 import { BotonEnvio } from '../../_components/boton-envio'
 
+export const metadata = { title: 'Ubicación de las unidades — Blanca Patagonia' }
+
 const MENSAJES_ERROR: Record<string, string> = {
   unidad: 'Faltó indicar la unidad.',
   ubicacion: 'No se pudo guardar la ubicación. Quedó como estaba.',

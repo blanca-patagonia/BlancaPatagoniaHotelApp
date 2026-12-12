@@ -241,7 +241,8 @@ export function SeccionEditarFicha({
       <form action={editarFichaReserva} className="flex flex-col gap-3">
         <input type="hidden" name="reserva_id" value={reserva.id} />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <label className="flex flex-col gap-1 text-xs">
+          {/* Plan y segmento a dos columnas: a una, «Habitación y desayuno» no entraba. */}
+          <label className="col-span-2 flex flex-col gap-1 text-xs">
             <span className="text-stone-500">Plan</span>
             <select
               name="plan"
@@ -255,7 +256,7 @@ export function SeccionEditarFicha({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs">
+          <label className="col-span-2 flex flex-col gap-1 text-xs">
             <span className="text-stone-500">Segmento</span>
             <select
               name="segmento"
@@ -269,7 +270,7 @@ export function SeccionEditarFicha({
               ))}
             </select>
           </label>
-          <label className="col-span-2 flex flex-col gap-1 text-xs sm:col-span-1">
+          <label className="col-span-2 flex flex-col gap-1 text-xs">
             <span className="text-stone-500">Voucher</span>
             <input
               name="voucher"
@@ -318,7 +319,7 @@ export function SeccionEditarFicha({
               className="w-full rounded-md border border-stone-300 px-2 py-1.5 text-sm"
             />
           </label>
-          <label className="col-span-2 flex items-center gap-2 self-end pb-1.5 text-xs sm:col-span-1">
+          <label className="col-span-2 flex items-center gap-2 self-end pb-1.5 text-xs">
             <input
               type="checkbox"
               name="no_mover"

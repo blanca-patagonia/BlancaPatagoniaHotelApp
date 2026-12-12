@@ -3,6 +3,8 @@ import { requerirAcceso } from '@/lib/auth/session'
 import { Encabezado, Pagina, Tarjeta } from '../../_components/ui'
 import { FormularioUsuario } from '../formulario'
 
+export const metadata = { title: 'Nuevo usuario — Blanca Patagonia' }
+
 /**
  * Alta de un usuario del panel, en su propia pantalla.
  *

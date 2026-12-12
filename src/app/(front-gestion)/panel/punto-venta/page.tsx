@@ -30,6 +30,8 @@ import { anularComanda } from './actions'
 import { formatearUSD } from '@/lib/domain/moneda'
 import { registrarFalla } from '@/lib/acciones'
 
+export const metadata = { title: 'Punto de venta — Blanca Patagonia' }
+
 /**
  * Punto de venta.
  *

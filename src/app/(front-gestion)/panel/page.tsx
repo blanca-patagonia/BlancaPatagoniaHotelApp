@@ -1,9 +1,14 @@
 import { Suspense } from 'react'
-import { comoLista } from '@/lib/domain/listas'
 import Link from 'next/link'
 import { requerirAcceso } from '@/lib/auth/session'
 import { crearClienteServidor } from '@/lib/supabase/server'
-import { ESTADOS_ACTIVOS, ETIQUETAS_ESTADO_RESERVA, type EstadoReserva } from '@/lib/domain/reservas'
+import {
+  ESTADOS_ACTIVOS,
+  ETIQUETAS_ESTADO_RESERVA,
+  detalleReservasActivas,
+  ocupaInventario,
+  type EstadoReserva,
+} from '@/lib/domain/reservas'
 import { nombreCompleto } from '@/lib/domain/huespedes'
 import { ETIQUETAS_ESTADO_HK, ESTADOS_HK, type EstadoHousekeeping } from '@/lib/domain/unidades'
 import {
@@ -13,20 +18,19 @@ import {
   formatoFechaCorta,
   inicioDelDiaHotel,
   fechaHoraHotel,
+  saludoDelHotel,
 } from '@/lib/fechas'
-import { porVencer, type ComprobanteDeuda } from '@/lib/domain/antiguedad'
+import { figuraEnPlanillaDelDia } from '@/lib/domain/vistas-reservas'
 import { faltantes as articulosFaltantes } from '@/lib/domain/inventario'
-import { areasDe, esDireccion, estaOculta, type Area } from '@/lib/domain/permisos'
+import { areasDe, esDireccion, type Area } from '@/lib/domain/permisos'
 import { cronsAtrasados } from '@/lib/domain/crons'
 import { registrarFalla } from '@/lib/acciones'
-import { ESTADOS_FACTURABLES } from '@/lib/domain/facturacion'
-import { cuentaConsolidada, type Consumo } from '@/lib/domain/consumos'
-import { resumenPagos, type Pago } from '@/lib/domain/pagos'
+import { reservasConSaldoVencido } from '@/lib/reservas/atencion'
+import { consultaReservas } from './reservas/consulta'
+import { CajaDelHotel, CajaDelHotelCargando } from './_inicio/caja'
 import { TONO_ESTADO } from './_components/estilos'
 import { Icono, type NombreIcono } from './_components/iconos'
 import { WidgetCotizacion, WidgetCotizacionCargando } from './_components/cotizacion'
-import { ConsultasRapidasIA } from './_components/consultas-rapidas-ia'
-import { iaActiva } from '@/lib/ia/proveedor'
 import {
   Encabezado,
   EstadoUnidad,
@@ -39,16 +43,11 @@ import {
   Pagina,
 } from './_components/ui'
 
-/**
- * Las consultas rápidas de IA (`ia/rapidas.ts`) son Server Actions de esta
- * página y heredan su límite. La cadena de proveedores tiene un plazo propio de
- * 90 s (`lib/ia/proveedor.ts`): sin declarar esto, la plataforma cortaba antes
- * con su límite por omisión y un error genérico en inglés.
- */
-export const maxDuration = 120
+export const metadata = { title: 'Inicio — Blanca Patagonia' }
 
 interface EstadiaDia {
   periodo: string
+  estado: EstadoReserva
   unidad: { nombre: string } | null
   reserva: {
     id: string
@@ -102,122 +101,21 @@ function FilaMovimiento({ e }: { e: EstadiaDia }) {
 
 type ClienteServidor = Awaited<ReturnType<typeof crearClienteServidor>>
 
-/** Cuántos días hacia atrás se mira para «consumos sin facturar». */
-const VENTANA_CONSUMOS_SIN_FACTURAR_DIAS = 60
-
 /**
- * Reservas en estados facturables (`ESTADOS_FACTURABLES`) con consumos
- * cargados que todavía no tienen factura — la cuenta que se puede olvidar
- * porque el huésped «ya se fue» (`motivoNoCargable`, ADR/P3: la cuenta se
- * cierra con la FACTURA, no con el check-out — no existe `consumos.factura_id`,
- * «facturada» es «existe una fila en `facturas` con este `reserva_id`», igual
- * que ya lo resuelve `agregarConsumo` en `app/panel/reservas/actions.ts`).
+ * Reservas con consumos que todavía no tienen factura (la cuenta que se olvida
+ * porque el huésped «ya se fue»: se cierra con la FACTURA, no con el check-out).
  *
- * Acotado a los últimos `VENTANA_CONSUMOS_SIN_FACTURAR_DIAS` por el check-out:
- * `checkout` es un estado terminal que no se vuelve a tocar, así que sin esta
- * ventana la consulta sumaría TODAS las reservas facturables de la historia
- * del hotel y con los años pasaría las 1000 filas que PostgREST corta en
- * silencio (`max_rows`). Una cuenta sin facturar hace más de dos meses ya no
- * es «atender hoy»: es otro problema, de auditoría.
+ * Se cuenta con la MISMA consulta que muestra la vista «Consumos sin facturar»
+ * del listado (`consultaReservas`): el aviso enlaza a esa vista, y antes, con una
+ * cuenta propia y un enlace sin filtro, decía «6 cuentas» y abría todas las
+ * reservas. `range(0, 0)` trae una sola fila: el número sale del `count` exacto.
  */
 async function contarConsumosSinFacturar(
   supabase: ClienteServidor,
   hoy: string,
 ): Promise<{ cantidad: number; error: { message: string } | null }> {
-  const desde = sumarDias(hoy, -VENTANA_CONSUMOS_SIN_FACTURAR_DIAS)
-
-  /*
-    Una sola consulta. Antes eran tres viajes en serie (reservas → facturas →
-    consumos) con las listas de ids en la URL, que con unas cientos de
-    reservas se acercaban al límite de largo de URL del proxy; y el tablero
-    entero esperaba los tres.
-
-    · `estadias!inner` + el filtro por `check_out`: la ventana. `!inner` es
-      obligatorio para que el filtro recorte la reserva y no sólo el arreglo
-      embebido (trampa documentada en AGENTS.md).
-    · `consumos!inner(id)`: sólo reservas con algún consumo — sin esto se
-      contaría también el alojamiento solo, que no es «consumos sin facturar».
-    · `facturas(id)`, embed normal: se cuentan las que lo traen vacío. ⚠️ Es
-      a-uno (una factura por reserva, 0045): llega como objeto o `null`, no
-      como arreglo — `comoLista` —. Con `.length` sobre `null` el tablero entero
-      daba error con la primera reserva con consumos y sin factura.
-  */
-  const { data, error } = await supabase
-    .from('reservas')
-    .select('id, estadias!inner(check_out), consumos!inner(id), facturas(id)')
-    .in('estado', ESTADOS_FACTURABLES)
-    .gte('estadias.check_out', desde)
-  if (error) return { cantidad: 0, error }
-  const cantidad = ((data ?? []) as unknown as { facturas: unknown }[]).filter(
-    (r) => comoLista(r.facturas).length === 0,
-  ).length
-  return { cantidad, error: null }
-}
-
-/**
- * Reservas confirmadas o alojadas con saldo pendiente de cobro, calculado con
- * la misma cuenta consolidada (alojamiento + consumos) y el mismo
- * `resumenPagos` que usa `lib/notificaciones/cobros.ts` — no una segunda
- * noción de «pendiente» que con el tiempo diverja de la real (es la misma
- * situación que ya pasó con `saldarSiCorresponde`, documentada en ese archivo).
- *
- * Sólo cuenta las que YA deberían haber sido cobradas: una `confirmada` para
- * dentro de un mes, con la seña pagada y el resto pendiente, es el curso
- * normal de una reserva — contarla acá inundaría «Requiere atención» con
- * prácticamente toda reserva confirmada a futuro. Lo que sí pide atención es
- * el check-in ya pasado sin saldar (`confirmada` que debería haberse alojado)
- * o el check-out ya pasado sin saldar (`in_house` sin registrar la salida).
- */
-async function contarSaldosPendientes(
-  supabase: ClienteServidor,
-  hoy: string,
-): Promise<{ cantidad: number; error: { message: string } | null }> {
-  /*
-    Acotado en la base, no en JavaScript. Antes se traían TODAS las reservas
-    confirmadas e in_house —las confirmadas a futuro, que son la mayoría, sólo
-    para descartarlas— y pasadas las 1000 PostgREST cortaba sin aviso, así que
-    el número podía salir mal. Ahora viajan sólo las candidatas: confirmadas
-    con check-in ya pasado e in_house con check-out ya pasado. `!inner` es lo
-    que hace que el filtro sobre `estadias` acote la reserva (ver AGENTS.md).
-  */
-  const SELECT =
-    'estado, total, pagos(tipo, monto, estado), consumos(cantidad, precio_unitario), estadias!inner(check_in, check_out)'
-  const [confirmadas, alojadas] = await Promise.all([
-    supabase.from('reservas').select(SELECT).eq('estado', 'confirmada').lte('estadias.check_in', hoy),
-    supabase.from('reservas').select(SELECT).eq('estado', 'in_house').lte('estadias.check_out', hoy),
-  ])
-  const error = confirmadas.error ?? alojadas.error
-  if (error) return { cantidad: 0, error }
-
-  const filas = [...(confirmadas.data ?? []), ...(alojadas.data ?? [])] as unknown as {
-    estado: string
-    total: number | string
-    pagos: Pago[]
-    consumos: { cantidad: number; precio_unitario: number | string }[]
-    estadias: { check_in: string; check_out: string }[]
-  }[]
-
-  let cantidad = 0
-  for (const r of filas) {
-    const cuenta = cuentaConsolidada(
-      Number(r.total),
-      r.consumos.map(
-        (c) => ({ cantidad: c.cantidad, precioUnitario: Number(c.precio_unitario) }) as Consumo,
-      ),
-    )
-    const resumen = resumenPagos(
-      cuenta.total,
-      r.pagos.map((p) => ({ tipo: p.tipo, monto: Number(p.monto), estado: p.estado })),
-    )
-    if (resumen.saldo <= 0) continue
-
-    // «Debería haberse cobrado» según el estado: el check-in ya pasado para
-    // una `confirmada`, el check-out ya pasado para una `in_house`.
-    const fechas =
-      r.estado === 'in_house' ? r.estadias.map((e) => e.check_out) : r.estadias.map((e) => e.check_in)
-    if (fechas.some((f) => f <= hoy)) cantidad++
-  }
-  return { cantidad, error: null }
+  const { count, error } = await consultaReservas(supabase, { vista: 'sin_facturar', hoy }, null).range(0, 0)
+  return { cantidad: count ?? 0, error }
 }
 
 export default async function DashboardPage() {
@@ -250,24 +148,23 @@ export default async function DashboardPage() {
     { data: unidades, error: eUnidades },
     { data: estadias, error: eEstadias },
     { count: reservasActivas, error: eActivas },
+    { count: reservasAlojadas, error: eAlojadas },
     { count: reservasNuevasHoy, error: eNuevasHoy },
     { count: canceladasHoy, error: eCanceladasHoy },
-    { count: mantPendiente, error: eMant },
-    { count: objetosGuardados, error: eObjetos },
-    { count: conflictosCanal, error: eConflictos },
     { data: stockBajo, error: eStock },
-    { data: comprobantes, error: eComprobantes },
-    { count: avisosFijados, error: eAvisos },
     { cantidad: consumosSinFacturar, error: eConsumosSinFacturar },
-    { cantidad: saldosPendientes, error: eSaldosPendientes },
+    { ids: idsSaldoVencido, deudores: deudoresVencidos, error: eSaldosPendientes },
   ] = await Promise.all([
     supabase.from('unidades').select('estado').eq('activo', true),
     supabase
       .from('estadias')
       .select(
-        'periodo, unidad:unidades(nombre), reserva:reservas(id, codigo, estado, huesped:huespedes!reservas_huesped_id_fkey(apellido, nombre))',
+        'periodo, estado, unidad:unidades(nombre), reserva:reservas(id, codigo, estado, huesped:huespedes!reservas_huesped_id_fkey(apellido, nombre))',
       )
-      .in('estado', [...ESTADOS_ACTIVOS])
+      // Con `checkout`: quien ya se fue hoy sigue en la planilla de salidas del
+      // día, igual que en la vista «Salidas hoy» del listado. No suma a la
+      // ocupación (eso lo decide `ocupaInventario` más abajo).
+      .in('estado', [...ESTADOS_ACTIVOS, 'checkout'])
       /*
         Sólo las que tocan HOY (llegan, se van o están alojadas): es todo lo
         que el tablero usa. Sin este filtro viajaban todas las estadías
@@ -277,6 +174,8 @@ export default async function DashboardPage() {
       .lte('check_in', hoy)
       .gte('check_out', hoy),
     supabase.from('reservas').select('*', { count: 'exact', head: true }).in('estado', [...ESTADOS_ACTIVOS]),
+    // Cuántas de las activas ya hicieron el check-in: el resto está por llegar.
+    supabase.from('reservas').select('*', { count: 'exact', head: true }).eq('estado', 'in_house'),
     // Altas del día: por cuándo se CARGÓ la reserva, no por cuándo empieza la
     // estadía (eso ya lo cuentan «Llegadas hoy»).
     supabase
@@ -291,62 +190,27 @@ export default async function DashboardPage() {
       .select('*', { count: 'exact', head: true })
       .gte('cancelada_en', inicioDelDiaHotel(hoy))
       .lt('cancelada_en', inicioDelDiaHotel(mañana)),
-    supabase
-      .from('ordenes_mantenimiento')
-      .select('*', { count: 'exact', head: true })
-      .in('estado', ['pendiente', 'en_proceso']),
-    // Entrantes del canal que chocan con lo ya vendido (migración 0052). Va acá porque
-    // el hub es lo que se mira una vez por día.
-    supabase
-      .from('canal_reservas')
-      .select('*', { count: 'exact', head: true })
-      .eq('conflicto', true)
-      .neq('estado', 'ignorada'),
-    // Si el módulo está apagado (`AREAS_OCULTAS`), nadie va a ver este número y la
-    // consulta sería un viaje a la base de más en la pantalla que más se abre.
-    estaOculta('objetos_perdidos')
-      ? Promise.resolve({ count: 0, error: null })
-      : supabase
-          .from('objetos_perdidos')
-          .select('*', { count: 'exact', head: true })
-          .eq('estado', 'guardado'),
     supabase.from('productos_servicios').select('nombre, stock, stock_minimo').eq('activo', true),
-    supabase
-      .from('movimientos_proveedor')
-      .select('tipo, monto, estado, vencimiento')
-      .eq('tipo', 'cargo')
-      .in('estado', ['pendiente', 'vencido']),
-    // Avisos fijados por el equipo: son los que alguien marcó a propósito
-    // como «esto hay que verlo», a diferencia del resto del tablón que se lee
-    // por orden cronológico.
-    supabase.from('avisos').select('*', { count: 'exact', head: true }).eq('fijado', true),
     contarConsumosSinFacturar(supabase, hoy),
-    contarSaldosPendientes(supabase, hoy),
+    reservasConSaldoVencido(supabase, hoy),
   ])
   const atrasados = await atrasadosPendientes
+  const saldosPendientes = idsSaldoVencido.length
 
   /*
-   * Ninguna de las 12 lecturas de arriba revisaba su `error`: si una fallaba,
+   * Ninguna de las lecturas de arriba revisaba su `error`: si una fallaba,
    * `data`/`count` llegaban en `null`, el `?? 0`/`?? []` de más abajo lo
    * convertía en «no hay nada», y la pantalla lo mostraba idéntico a que
-   * estuviera todo en cero. El caso más caro era el conflicto de canal
-   * (`conflictosCanal`): con la lectura fallada, la alerta de posible
-   * overbooking —la más cara que le puede pasar al hotel— desaparecía sin
-   * dejar rastro. Se loguean todas (accesorio: no corta el render, degrada) y
-   * la de canal se trata aparte más abajo porque «no se pudo verificar» no es
-   * lo mismo que «no hay ninguno».
+   * estuviera todo en cero. Se loguean todas (accesorio: no corta el render,
+   * degrada).
    */
   registrarFalla(eUnidades, 'dashboard:unidades')
   registrarFalla(eEstadias, 'dashboard:estadias')
   registrarFalla(eActivas, 'dashboard:reservas_activas')
+  registrarFalla(eAlojadas, 'dashboard:reservas_alojadas')
   registrarFalla(eNuevasHoy, 'dashboard:reservas_nuevas_hoy')
   registrarFalla(eCanceladasHoy, 'dashboard:canceladas_hoy')
-  registrarFalla(eMant, 'dashboard:mantenimiento_pendiente')
-  registrarFalla(eObjetos, 'dashboard:objetos_guardados')
-  registrarFalla(eConflictos, 'dashboard:conflictos_canal')
   registrarFalla(eStock, 'dashboard:stock_bajo')
-  registrarFalla(eComprobantes, 'dashboard:comprobantes_proveedor')
-  registrarFalla(eAvisos, 'dashboard:avisos_fijados')
   registrarFalla(eConsumosSinFacturar, 'dashboard:consumos_sin_facturar')
   registrarFalla(eSaldosPendientes, 'dashboard:saldos_pendientes')
 
@@ -367,10 +231,14 @@ export default async function DashboardPage() {
   let ocupadasHoy = 0
   for (const e of filas) {
     const p = parsearPeriodo(e.periodo)
-    if (hoy >= p.desde && hoy < p.hasta) ocupadasHoy++
-    if (p.desde === hoy) llegadas.push(e)
-    if (p.hasta === hoy) salidas.push(e)
+    if (ocupaInventario(e.estado) && hoy >= p.desde && hoy < p.hasta) ocupadasHoy++
+    // La misma regla que las vistas del listado, a las que enlazan los KPI: el
+    // número del tablero tiene que ser el largo de la lista que abre.
+    if (figuraEnPlanillaDelDia('llegadas', e.estado, p, hoy)) llegadas.push(e)
+    if (figuraEnPlanillaDelDia('salidas', e.estado, p, hoy)) salidas.push(e)
   }
+  const yaLlegaron = llegadas.filter((e) => e.estado === 'in_house').length
+  const yaSalieron = salidas.filter((e) => e.estado === 'checkout').length
   const ocupacionPct = totalUnidades ? Math.round((ocupadasHoy / totalUnidades) * 100) : 0
 
   // La condición vive en el dominio: acá estaba escrita a mano y contaba como
@@ -379,11 +247,6 @@ export default async function DashboardPage() {
   const faltantes = articulosFaltantes(
     (stockBajo ?? []) as { stock: number | null; stock_minimo: number | null; nombre: string }[],
   )
-
-  // Facturas de proveedores que vencen esta semana (o ya vencieron).
-  const comprobantesVivos = (comprobantes ?? []) as ComprobanteDeuda[]
-  const vencenPronto = porVencer(comprobantesVivos, hoy, 7).length
-  const yaVencidos = comprobantesVivos.filter((c) => c.estado === 'vencido').length
 
   const areas = areasDe(sesion.rol)
   const puede = (a: Area) => areas.includes(a)
@@ -398,22 +261,10 @@ export default async function DashboardPage() {
   */
   const pendientes: { href: string; icono: NombreIcono; cantidad: number; texto: string }[] = [
     {
-      area: 'proveedores' as Area,
-      href: '/panel/proveedores',
-      icono: 'proveedores' as NombreIcono,
-      cantidad: yaVencidos,
-      texto: yaVencidos === 1 ? 'factura de proveedor vencida' : 'facturas de proveedor vencidas',
-    },
-    {
-      area: 'proveedores' as Area,
-      href: '/panel/proveedores',
-      icono: 'proveedores' as NombreIcono,
-      cantidad: vencenPronto,
-      texto: 'por vencer esta semana',
-    },
-    {
       area: 'reservas' as Area,
-      href: '/panel/reservas',
+      // Cada aviso abre el listado YA filtrado por lo que dice, y el número sale
+      // de la misma consulta que esa vista: lo que se anuncia es lo que se ve.
+      href: '/panel/reservas?vista=por_cobrar',
       icono: 'divisas' as NombreIcono,
       cantidad: saldosPendientes,
       texto:
@@ -423,7 +274,7 @@ export default async function DashboardPage() {
     },
     {
       area: 'reservas' as Area,
-      href: '/panel/reservas',
+      href: '/panel/reservas?vista=sin_facturar',
       icono: 'reservas' as NombreIcono,
       cantidad: consumosSinFacturar,
       texto:
@@ -432,41 +283,111 @@ export default async function DashboardPage() {
           : 'cuentas con consumos sin facturar',
     },
     {
-      area: 'mantenimiento' as Area,
-      href: '/panel/mantenimiento',
-      icono: 'mantenimiento' as NombreIcono,
-      cantidad: mantPendiente ?? 0,
-      texto: mantPendiente === 1 ? 'orden de mantenimiento abierta' : 'órdenes de mantenimiento abiertas',
-    },
-    {
       area: 'config' as Area,
       href: '/panel/config',
       icono: 'config' as NombreIcono,
       cantidad: faltantes.length,
       texto: faltantes.length === 1 ? 'artículo con stock bajo' : 'artículos con stock bajo',
     },
-    {
-      area: 'objetos_perdidos' as Area,
-      href: '/panel/objetos-perdidos',
-      icono: 'objetos' as NombreIcono,
-      cantidad: objetosGuardados ?? 0,
-      texto: objetosGuardados === 1 ? 'objeto perdido guardado' : 'objetos perdidos guardados',
-    },
-    {
-      area: 'avisos' as Area,
-      href: '/panel/avisos',
-      icono: 'avisos' as NombreIcono,
-      cantidad: avisosFijados ?? 0,
-      texto: avisosFijados === 1 ? 'aviso fijado por el equipo' : 'avisos fijados por el equipo',
-    },
   ]
     .filter((p) => p.cantidad > 0 && puede(p.area))
     .map(({ href, icono, cantidad, texto }) => ({ href, icono, cantidad, texto }))
 
+  const direccion = esDireccion(sesion.rol)
+  const deudores = deudoresVencidos
+
+  /* Movimientos del día: lo que recepción necesita a mano. */
+  const bloqueMovimientos = puede('reservas') ? (
+    <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <Tarjeta titulo="Llegadas de hoy" descripcion="Check-in previstos">
+        {llegadas.length === 0 ? (
+          <EstadoVacio titulo="Sin llegadas para hoy" icono="reservas" />
+        ) : (
+          <ul>
+            {llegadas.map((e, i) => (
+              <FilaMovimiento key={`${e.reserva?.id}-${i}`} e={e} />
+            ))}
+          </ul>
+        )}
+      </Tarjeta>
+
+      <Tarjeta titulo="Salidas de hoy" descripcion="Check-out previstos">
+        {salidas.length === 0 ? (
+          <EstadoVacio titulo="Sin salidas para hoy" icono="salir" />
+        ) : (
+          <ul>
+            {salidas.map((e, i) => (
+              <FilaMovimiento key={`${e.reserva?.id}-${i}`} e={e} />
+            ))}
+          </ul>
+        )}
+      </Tarjeta>
+    </div>
+  ) : null
+
+  /* El widget va en Suspense porque puede tardar hasta 3 s si la fuente
+     externa está lenta, y el resto del tablero no tiene por qué esperarlo. */
+  const bloqueCotizacion = (
+    <Suspense fallback={<WidgetCotizacionCargando />}>
+      <WidgetCotizacion />
+    </Suspense>
+  )
+
+  const bloqueUnidades = (
+    <Tarjeta titulo="Estado de las unidades">
+      <ul className="px-5 py-3">
+        {ESTADOS_HK.map((estado) => (
+          <li key={estado} className="flex items-center gap-2.5 py-1.5">
+            <EstadoUnidad estado={estado} />
+            <span className="tabular w-8 text-lg font-semibold text-stone-900">
+              {porEstado.get(estado) ?? 0}
+            </span>
+            <span className="text-sm text-stone-500">{ETIQUETAS_ESTADO_HK[estado]}</span>
+          </li>
+        ))}
+      </ul>
+    </Tarjeta>
+  )
+
+  /*
+    Lo que pide acción: cada línea existe solo si hay algo que hacer, y abre el
+    listado YA filtrado por lo que dice. Antes acá había una grilla «Módulos»
+    que repetía los enlaces del menú lateral.
+  */
+  const bloqueAtencion = (
+    <Tarjeta titulo="Requiere atención" descripcion="Solo lo que tiene algo pendiente">
+      {pendientes.length === 0 ? (
+        <EstadoVacio titulo="No hay nada pendiente" icono="ayuda" />
+      ) : (
+        <ul className="p-4">
+          {pendientes.map((p) => (
+            <li key={p.texto}>
+              <Link
+                href={p.href}
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition hover:bg-lago-50"
+              >
+                <span className="text-lago-600">
+                  <Icono nombre={p.icono} tam={17} />
+                </span>
+                <span className="tabular w-8 shrink-0 text-lg font-semibold text-stone-900">
+                  {p.cantidad}
+                </span>
+                <span className="min-w-0 flex-1 text-stone-700">{p.texto}</span>
+                <span aria-hidden="true" className="text-stone-600">
+                  →
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Tarjeta>
+  )
+
   return (
     <Pagina>
       <Encabezado
-        titulo={`Buen día, ${sesion.nombre.split(' ')[0]}`}
+        titulo={`${saludoDelHotel()}, ${sesion.nombre.split(' ')[0]}`}
         descripcion={`Panorama del hotel · ${formatoFechaCorta(hoy)}`}
         icono="inicio"
         acciones={
@@ -484,8 +405,6 @@ export default async function DashboardPage() {
         }
       />
 
-      {/* El asistente de IA en un clic, para quien lo usa y si está configurado. */}
-      {puede('ia') && iaActiva() && <ConsultasRapidasIA />}
 
       {atrasados.length > 0 && (
         <Mensaje tono="error">
@@ -517,16 +436,18 @@ export default async function DashboardPage() {
         <Kpi
           titulo="Llegadas hoy"
           valor={String(llegadas.length)}
-          detalle="check-in previstos"
+          detalle={yaLlegaron > 0 ? `${yaLlegaron} ya ${yaLlegaron === 1 ? 'llegó' : 'llegaron'}` : 'check-in previstos'}
           icono="reservas"
           tono="exito"
+          href={puede('reservas') ? '/panel/reservas?vista=llegadas' : undefined}
         />
         <Kpi
           titulo="Salidas hoy"
           valor={String(salidas.length)}
-          detalle="check-out previstos"
+          detalle={yaSalieron > 0 ? `${yaSalieron} ya ${yaSalieron === 1 ? 'se fue' : 'se fueron'}` : 'check-out previstos'}
           icono="salir"
           tono="alerta"
+          href={puede('reservas') ? '/panel/reservas?vista=salidas' : undefined}
         />
         <Kpi
           titulo="Reservas activas"
@@ -535,10 +456,18 @@ export default async function DashboardPage() {
           // pagada + in_house), el mismo criterio del motor anti-overbooking
           // (`ocupaInventario`) — reservas que TIENEN una unidad tomada, aunque
           // el huésped todavía no haya llegado. "En curso" hacía pensar que las
-          // dos de hoy eran huéspedes alojados en este momento.
-          detalle="ocupan una unidad"
+          // dos de hoy eran huéspedes alojados en este momento, y "ocupan una
+          // unidad", con un año de reservas cargado, mostraba 411 en un hotel de
+          // 37. El desglose dice qué parte está alojada y qué parte por llegar.
+          detalle={
+            eActivas || eAlojadas
+              ? 'con unidad tomada, de hoy en adelante'
+              : detalleReservasActivas(reservasActivas ?? 0, reservasAlojadas ?? 0)
+          }
           icono="reservas"
-          href={puede('reservas') ? '/panel/reservas' : undefined}
+          // Sin enlace: no hay una vista del listado que muestre exactamente
+          // estas, y un número que abre «todas» es el error que se corrigió en
+          // «Requiere atención». Lo mismo con «Nuevas» y «Canceladas» de hoy.
         />
         <Kpi
           titulo="Nuevas hoy"
@@ -546,7 +475,6 @@ export default async function DashboardPage() {
           detalle="reservas cargadas hoy"
           icono="reservas"
           tono="exito"
-          href={puede('reservas') ? '/panel/reservas' : undefined}
         />
         <Kpi
           titulo="Canceladas hoy"
@@ -554,87 +482,20 @@ export default async function DashboardPage() {
           detalle="bajas de hoy"
           icono="reservas"
           tono={(canceladasHoy ?? 0) > 0 ? 'alerta' : undefined}
-          href={puede('reservas') ? '/panel/reservas' : undefined}
         />
       </div>
 
       {/*
         Alertas: aparecen cuando hay algo que atender, O cuando una lectura
-        falló y no se puede saber si hay algo que atender. Sin `eConflictos`
-        acá, el aviso de «no se pudo verificar overbooking» de más abajo
-        nunca llegaba a renderizarse: este `if` de afuera lo tapaba primero.
+        falló y no se puede saber si hay algo que atender.
       */}
-      {((mantPendiente ?? 0) > 0 ||
-        (objetosGuardados ?? 0) > 0 ||
-        faltantes.length > 0 ||
-        vencenPronto > 0 ||
-        yaVencidos > 0 ||
-        eConflictos ||
-        eStock ||
-        eComprobantes) && (
+      {(faltantes.length > 0 || eStock) && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {(eStock || eComprobantes) && puede('proveedores') && (
+          {eStock && puede('config') && (
             <span className="inline-flex items-center gap-2 rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-700 ring-1 ring-stone-200">
               <Icono nombre="alerta" tam={16} />
-              No se pudo revisar el stock ni los vencimientos de proveedores en este momento
+              No se pudo revisar el stock en este momento
             </span>
-          )}
-          {(vencenPronto > 0 || yaVencidos > 0) && puede('proveedores') && (
-            <Link
-              href="/panel/proveedores"
-              className="inline-flex items-center gap-2 rounded-xl bg-lenga-50 px-3 py-2 text-sm text-lenga-900 ring-1 ring-lenga-200 transition hover:bg-lenga-100"
-            >
-              <Icono nombre="proveedores" tam={16} />
-              {yaVencidos > 0 && `${yaVencidos} factura(s) vencida(s)`}
-              {yaVencidos > 0 && vencenPronto > 0 && ' · '}
-              {vencenPronto > 0 && `${vencenPronto} vence(n) esta semana`}
-            </Link>
-          )}
-          {(mantPendiente ?? 0) > 0 && puede('mantenimiento') && (
-            <Link
-              href="/panel/mantenimiento"
-              className="inline-flex items-center gap-2 rounded-xl bg-lenga-50 px-3 py-2 text-sm text-lenga-900 ring-1 ring-lenga-200 transition hover:bg-lenga-100"
-            >
-              <Icono nombre="mantenimiento" tam={16} />
-              {mantPendiente} orden(es) de mantenimiento sin resolver
-            </Link>
-          )}
-          {/*
-            El posible overbooking va en el hub y no solo en la pantalla de canales
-            porque es lo más caro que le puede pasar al hotel y hay que verlo sin ir a
-            buscarlo. En tono de peligro, no del gris de los demás avisos.
-
-            Si la lectura falló, NO se trata como «cero conflictos»: eso sería
-            justo el fallo silencioso más caro posible acá. Se avisa que no se
-            pudo verificar, en el mismo tono de peligro, en vez de ocultar la
-            alerta como si no hubiera nada que mirar.
-          */}
-          {eConflictos && puede('canales') && (
-            <Link
-              href="/panel/canales"
-              className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-800 ring-1 ring-red-200 transition hover:bg-red-100"
-            >
-              <Icono nombre="alerta" tam={16} />
-              No se pudo verificar si hay conflictos de canal — revisá Canales a mano
-            </Link>
-          )}
-          {!eConflictos && (conflictosCanal ?? 0) > 0 && puede('canales') && (
-            <Link
-              href="/panel/canales"
-              className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-800 ring-1 ring-red-200 transition hover:bg-red-100"
-            >
-              <Icono nombre="alerta" tam={16} />
-              {conflictosCanal} reserva(s) de canal con posible overbooking
-            </Link>
-          )}
-          {(objetosGuardados ?? 0) > 0 && puede('objetos_perdidos') && (
-            <Link
-              href="/panel/objetos-perdidos"
-              className="inline-flex items-center gap-2 rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-700 ring-1 ring-stone-200 transition hover:bg-stone-200"
-            >
-              <Icono nombre="objetos" tam={16} />
-              {objetosGuardados} objeto(s) en depósito
-            </Link>
           )}
           {faltantes.length > 0 && puede('config') && (
             <Link
@@ -648,104 +509,40 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* Movimientos del día: lo que recepción necesita a mano. */}
-      {puede('reservas') && (
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <Tarjeta titulo="Llegadas de hoy" descripcion="Check-in previstos">
-            {llegadas.length === 0 ? (
-              <EstadoVacio titulo="Sin llegadas para hoy" icono="reservas" />
-            ) : (
-              <ul>
-                {llegadas.map((e, i) => (
-                  <FilaMovimiento key={`${e.reserva?.id}-${i}`} e={e} />
-                ))}
-              </ul>
-            )}
-          </Tarjeta>
-
-          <Tarjeta titulo="Salidas de hoy" descripcion="Check-out previstos">
-            {salidas.length === 0 ? (
-              <EstadoVacio titulo="Sin salidas para hoy" icono="salir" />
-            ) : (
-              <ul>
-                {salidas.map((e, i) => (
-                  <FilaMovimiento key={`${e.reserva?.id}-${i}`} e={e} />
-                ))}
-              </ul>
-            )}
-          </Tarjeta>
-        </div>
+      {/*
+        Orden según quién mira. Recepción abre el sistema para atender el día:
+        llegadas y salidas primero. La dirección (admin y gerencia) abre para
+        decidir: primero la plata —qué entró, qué se facturó, quién debe— y lo
+        que pide atención; las cotizaciones del dólar, que son consulta, al final
+        (lo marcó el docente al probar la demo).
+      */}
+      {direccion && (
+        <Suspense fallback={<CajaDelHotelCargando />}>
+          <CajaDelHotel hoy={hoy} deudores={deudores} errorDeudores={Boolean(eSaldosPendientes)} />
+        </Suspense>
       )}
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        {/* Cotización y estado de unidades comparten columna: los dos son datos
-            de referencia que recepción consulta de un vistazo, no listados.
-            El widget va en Suspense porque puede tardar hasta 3 s si la fuente
-            externa está lenta, y el resto del dashboard no tiene por qué esperarlo. */}
-        <div className="space-y-4 lg:col-span-1">
-          <Suspense fallback={<WidgetCotizacionCargando />}>
-            <WidgetCotizacion />
-          </Suspense>
-
-          <Tarjeta titulo="Estado de las unidades">
-            <ul className="px-5 py-3">
-              {ESTADOS_HK.map((estado) => (
-                <li key={estado} className="flex items-center gap-2.5 py-1.5">
-                  <EstadoUnidad estado={estado} />
-                  <span className="tabular w-8 text-lg font-semibold text-stone-900">
-                    {porEstado.get(estado) ?? 0}
-                  </span>
-                  <span className="text-sm text-stone-500">{ETIQUETAS_ESTADO_HK[estado]}</span>
-                </li>
-              ))}
-            </ul>
-          </Tarjeta>
-        </div>
-
-        {/*
-          Antes acá había una grilla «Módulos» que repetía, uno por uno, los
-          mismos enlaces del menú lateral. Ocupaba dos tercios del ancho para no
-          decir nada nuevo, y empujaba abajo del pliegue el estado de las
-          unidades, que sí es información.
-
-          Lo único que aportaba eran dos contadores —mantenimiento pendiente y
-          objetos guardados— colgados como insignias. Eso es lo que queda, pero
-          al revés: en vez de un menú con números, una lista de lo que **pide
-          acción**, donde cada línea existe solo si hay algo que hacer. Si no
-          hay nada, lo dice y no ocupa lugar.
-        */}
-        <Tarjeta
-          titulo="Requiere atención"
-          descripcion="Solo lo que tiene algo pendiente"
-          className="lg:col-span-2"
-        >
-          {pendientes.length === 0 ? (
-            <EstadoVacio titulo="No hay nada pendiente" icono="ayuda" />
-          ) : (
-            <ul className="p-4">
-              {pendientes.map((p) => (
-                <li key={p.href}>
-                  <Link
-                    href={p.href}
-                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition hover:bg-lago-50"
-                  >
-                    <span className="text-lago-600">
-                      <Icono nombre={p.icono} tam={17} />
-                    </span>
-                    <span className="tabular w-8 shrink-0 text-lg font-semibold text-stone-900">
-                      {p.cantidad}
-                    </span>
-                    <span className="min-w-0 flex-1 text-stone-700">{p.texto}</span>
-                    <span aria-hidden="true" className="text-stone-600">
-                      →
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Tarjeta>
-      </div>
+      {direccion ? (
+        <>
+          <div className="mt-6 grid gap-4 lg:grid-cols-3">
+            <div className="lg:col-span-2">{bloqueAtencion}</div>
+            {bloqueUnidades}
+          </div>
+          {bloqueMovimientos}
+          <div className="mt-6 lg:max-w-md">{bloqueCotizacion}</div>
+        </>
+      ) : (
+        <>
+          {bloqueMovimientos}
+          <div className="mt-6 grid gap-4 lg:grid-cols-3">
+            <div className="space-y-4">
+              {bloqueCotizacion}
+              {bloqueUnidades}
+            </div>
+            <div className="lg:col-span-2">{bloqueAtencion}</div>
+          </div>
+        </>
+      )}
     </Pagina>
   )
 }
