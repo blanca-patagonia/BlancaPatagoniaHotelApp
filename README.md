@@ -11,19 +11,6 @@ concentran el **79 %** de las reservas del hotel.
 > **Proyecto de tesis** — Analista de Sistemas, Colegio Universitario IES.
 > Autores: Octavio Fakiani · Santiago Morán.
 
-> ⚠️ **Rama `tesis-a-presentar` — versión reducida para la tesis.** Esta rama es el
-> sistema recortado a lo que pidió el hotel (reservas, check-in/out, consumos,
-> factura, pagos, huéspedes y reportes). Se quitaron la bandeja de mensajes, el
-> asistente de IA, canales de venta, conciliación, contratos, agencias,
-> proveedores, mantenimiento, objetos perdidos, avisos, el portal en otros
-> idiomas, la app instalable y los respaldos. **`main` conserva el sistema
-> completo.** Lo que quedó y el porqué: [ADR 0045](docs/decisiones/0045-version-reducida-para-la-tesis.md).
->
-> Este documento describe **sólo lo que hay en esta rama**. Las migraciones son
-> la excepción: la base de datos no se achicó, y las tablas de los módulos
-> quitados siguen ahí sin pantalla ni código que las use
-> ([qué tablas son de cada lado](docs/2-arquitectura/modelo-datos.md)).
-
 ## Estado del proyecto
 
 **151 archivos de test, 1.885 tests.** La suite completa contra la base aislada
