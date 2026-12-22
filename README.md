@@ -26,9 +26,9 @@ concentran el **79 %** de las reservas del hotel.
 
 ## Estado del proyecto
 
-**151 archivos de test, 1.852 tests.** La suite completa contra la base aislada
-(`npm run test:aislado`, con Docker) pasa entera, sin ninguno salteado (2026-12-11). Sin
-base de datos corren 1.254 y pasan; los otros 598 necesitan Postgres y se saltean
+**151 archivos de test, 1.885 tests.** La suite completa contra la base aislada
+(`npm run test:aislado`, con Docker) pasa entera, sin ninguno salteado (2026-12-12). Sin
+base de datos corren 1.287 y pasan; los otros 598 necesitan Postgres y se saltean
 (`npx vitest run`, sin las variables de la base).
 
 ### Qué está funcionando
