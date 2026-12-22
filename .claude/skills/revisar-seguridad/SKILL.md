@@ -74,7 +74,7 @@ rg -n "\.or\(|\.filter\(|\.textSearch\(" -g '*.ts' -g '*.tsx' app lib
 
 ## 7. Tokens públicos
 
-`src/app/(front-publico)/portal/[token]`, `src/app/(front-publico)/firmar/[token]`, `src/app/(front-publico)/encuesta/[token]` son superficie sin login. Por cada
+`src/app/(front-publico)/reservar/confirmacion/[token]`, `reservar/pagar/[token]`, `reservar/factura/[token]` y `src/app/(front-publico)/encuesta/[token]` son superficie sin login. Por cada
 uno: ¿el token se genera con `crypto` y suficiente entropía (nunca `Math.random()`)? ¿caduca? ¿se
 revoca al usarse? ¿el error distingue "no existe" de "expirado" (enumeración)? ¿la página filtra
 más datos de los necesarios?

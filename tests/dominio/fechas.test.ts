@@ -13,6 +13,7 @@ import {
   fechaHotel,
   fechaHoraHotel,
   horaHotel,
+  saludoDelHotel,
   ZONA_HOTEL,
 } from '@/lib/fechas'
 
@@ -234,5 +235,25 @@ describe('fechaDelHotel e inicioDelDiaHotel · los días del hotel, no los de UT
   it('el día empieza a la medianoche del hotel (03:00 UTC)', async () => {
     const { inicioDelDiaHotel } = await import('@/lib/fechas')
     expect(new Date(inicioDelDiaHotel('2026-10-17')).toISOString()).toBe('2026-10-17T03:00:00.000Z')
+  })
+})
+
+describe('saludoDelHotel — por la hora de El Calafate, no la del servidor', () => {
+  // Las horas van en UTC: el hotel está tres horas atrás.
+  it('a la mañana es «Buen día»', () => {
+    expect(saludoDelHotel(new Date('2026-12-12T09:00:00Z'))).toBe('Buen día') // 06:00
+    expect(saludoDelHotel(new Date('2026-12-12T14:59:00Z'))).toBe('Buen día') // 11:59
+  })
+
+  it('a la tarde es «Buenas tardes»', () => {
+    expect(saludoDelHotel(new Date('2026-12-12T15:00:00Z'))).toBe('Buenas tardes') // 12:00
+    expect(saludoDelHotel(new Date('2026-12-12T22:59:00Z'))).toBe('Buenas tardes') // 19:59
+  })
+
+  it('a la noche es «Buenas noches», también pasada la medianoche UTC', () => {
+    // 23:40 del hotel = 02:40 UTC del día siguiente. Antes decía «Buen día».
+    expect(saludoDelHotel(new Date('2026-12-13T02:40:00Z'))).toBe('Buenas noches')
+    expect(saludoDelHotel(new Date('2026-12-12T23:00:00Z'))).toBe('Buenas noches') // 20:00
+    expect(saludoDelHotel(new Date('2026-12-13T08:59:00Z'))).toBe('Buenas noches') // 05:59
   })
 })

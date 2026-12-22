@@ -22,6 +22,8 @@ import {
 import { FilaTarifario } from '../fila-tarifario'
 import { AjustePorcentajeTarifario } from '../ajuste-porcentaje-tarifario'
 
+export const metadata = { title: 'Tarifario — Blanca Patagonia' }
+
 interface TarifaRow {
   id: string
   precio_neto: number | string

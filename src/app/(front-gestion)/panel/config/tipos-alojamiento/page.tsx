@@ -23,6 +23,8 @@ import {
 } from '../../_components/ui'
 import { BotonEnvio } from '../../_components/boton-envio'
 
+export const metadata = { title: 'Tipos de alojamiento — Blanca Patagonia' }
+
 const MENSAJES_ERROR: Record<string, string> = {
   tipo_nombre: 'Ingresá un nombre.',
   tipo_capacidad: 'La capacidad tiene que ser 1 o más.',

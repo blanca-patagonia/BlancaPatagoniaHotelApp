@@ -5,6 +5,8 @@ import { esDireccion } from '@/lib/domain/permisos'
 import { Encabezado, Pagina, Tarjeta } from '../../../_components/ui'
 import { FormularioTipo } from './formulario'
 
+export const metadata = { title: 'Nuevo tipo de alojamiento — Blanca Patagonia' }
+
 /**
  * Alta de un tipo de alojamiento en su propia pantalla (regla de la Fase 15:
  * las altas no viven dentro del listado). Antes el formulario estaba arriba

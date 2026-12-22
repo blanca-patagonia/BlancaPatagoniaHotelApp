@@ -23,6 +23,8 @@ import {
 import { Icono } from '../../_components/iconos'
 import { BotonEnvio } from '../../_components/boton-envio'
 
+export const metadata = { title: 'Inventario — Blanca Patagonia' }
+
 interface ProductoStock {
   id: string
   nombre: string

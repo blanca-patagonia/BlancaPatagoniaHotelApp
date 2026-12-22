@@ -7,6 +7,8 @@ import { nombreCompleto } from '@/lib/domain/huespedes'
 import { Encabezado, Pagina, Tarjeta } from '../../../_components/ui'
 import { FormularioHuesped, type DatosHuesped } from '../../formulario'
 
+export const metadata = { title: 'Editar huésped — Blanca Patagonia' }
+
 /**
  * Edición de un huésped en su propia pantalla.
  *

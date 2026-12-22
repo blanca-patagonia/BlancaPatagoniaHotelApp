@@ -31,6 +31,8 @@ import { nombreCompleto } from '@/lib/domain/huespedes'
 import { ETIQUETAS_CONDICION_IVA, type CondicionIva } from '@/lib/domain/facturacion'
 import { formatearUSD } from '@/lib/domain/moneda'
 
+export const metadata = { title: 'Ficha del huésped — Blanca Patagonia' }
+
 const MENSAJES_ERROR: Record<string, string> = {
   fusion_datos: 'Faltó indicar con cuál huésped fusionar.',
   fusion: 'No se pudo fusionar. No se cambió nada.',

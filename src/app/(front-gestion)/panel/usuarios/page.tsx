@@ -26,6 +26,8 @@ import { cambiarRolUsuario, alternarActivoUsuario } from './actions'
 import { fechaHotel } from '@/lib/fechas'
 import { registrarFalla } from '@/lib/acciones'
 
+export const metadata = { title: 'Usuarios — Blanca Patagonia' }
+
 interface Perfil {
   id: string
   nombre: string

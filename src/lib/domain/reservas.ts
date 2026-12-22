@@ -9,6 +9,8 @@
  * (ver `supabase/migrations/0005_reservas_ocupacion.sql`).
  */
 
+import { formatearUSD } from './moneda'
+
 export const ESTADOS_RESERVA = [
   'pendiente',
   'confirmada',
@@ -35,15 +37,9 @@ export const ETIQUETAS_ESTADO_RESERVA: Record<EstadoReserva, string> = {
  * Canales de venta. Debe coincidir con el constraint `reservas_canal_valido`
  * de `reservas.canal` (migración 0062).
  *
- * `channel_manager` es el bucket genérico de la Fase 7 del análisis de
- * referencia: cualquier reserva que entre por `POST
- * /api/canales/externos/<token>` (Beds24, Hotelrunner, RateGain...) cae acá,
- * sin importar CUÁL proveedor fue —eso vive en `canales_externos`, no en esta
- * columna—. El motivo es el mismo que dejó escrito la 0062: esta lista es la
- * dimensión de `resumen_canal_mes` y de la conciliación de comisiones, y tiene
- * que quedar chica y curada a mano. Cuando un proveedor puntual merezca su
- * propia fila en esos reportes, se lo agrega acá (una migración chica, el
- * mismo trámite que ya pide sumar cualquier canal nuevo) — no antes.
+ * `channel_manager` es el bucket genérico para reservas que entran por un
+ * channel manager externo, sin importar CUÁL proveedor sea. Esta lista tiene que
+ * quedar chica y curada a mano: sumar un canal nuevo es una migración chica.
  */
 export const CANALES = ['directo', 'web', 'booking', 'expedia', 'channel_manager'] as const
 
@@ -84,6 +80,37 @@ export function esTerminal(estado: EstadoReserva): boolean {
 /** ¿El estado ocupa inventario? */
 export function ocupaInventario(estado: EstadoReserva): boolean {
   return ESTADOS_ACTIVOS.includes(estado)
+}
+
+/**
+ * Lo que se le pregunta a recepción antes del check-out.
+ *
+ * El check-out también es terminal y no tenía confirmación: un clic de más
+ * cerraba la estadía. Y el caso caro es el saldo: el sistema dejaba hacer el
+ * check-out con USD 545 sin cobrar sin decir nada, y el huésped se iba. No se
+ * bloquea —hay saldos que se cobran después, por transferencia o a la agencia—
+ * pero se dice el número antes de confirmar.
+ */
+export function confirmacionCheckout(codigo: string, saldo: number | null): string {
+  const pendiente =
+    saldo != null && saldo > 0.005
+      ? ` Queda un saldo de ${formatearUSD(saldo)} sin cobrar: si el huésped se va, se le cobra después.`
+      : ''
+  return `¿Hacer el check-out de ${codigo}?${pendiente} No se puede deshacer.`
+}
+
+/**
+ * Lo que va debajo de «Reservas activas» en el tablero: cuántas están alojadas
+ * y cuántas por llegar.
+ *
+ * Las activas son todas las que tienen una unidad tomada de hoy en adelante, y
+ * con meses de reservas cargadas el número pasa largo la cantidad de unidades.
+ * La leyenda anterior, «ocupan una unidad», hacía leer «411» como gente alojada
+ * en un hotel de 37 unidades. El desglose dice qué es cada parte.
+ */
+export function detalleReservasActivas(activas: number, alojadas: number): string {
+  const porLlegar = Math.max(activas - alojadas, 0)
+  return `${alojadas} ${alojadas === 1 ? 'alojada' : 'alojadas'} · ${porLlegar} por llegar`
 }
 
 /** Estados a los que se puede pasar desde el actual. */

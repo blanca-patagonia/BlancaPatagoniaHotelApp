@@ -399,9 +399,15 @@ export default async function FacturaPage({
                 {fac!.motivo_exencion}
               </p>
             )}
+            {/* El vencimiento del CAE es el plazo para ENTREGAR el comprobante
+                por primera vez, no el de su validez. Este aviso salía en rojo
+                en toda factura de más de diez días («ya no puede entregarse al
+                cliente»), que en un comprobante ya entregado se leía como que
+                la factura dejó de valer. */}
             {!caeVigente(fac!.cae_vto, hoyISO()) && (
-              <p className="mt-2 text-xs font-medium text-red-600">
-                El CAE está vencido: este comprobante ya no puede entregarse al cliente.
+              <p className="mt-2 text-xs text-stone-600">
+                Venció el plazo para entregar este comprobante por primera vez (vencimiento del
+                CAE). Si ya se le entregó al huésped, sigue siendo válido.
               </p>
             )}
             <p className="mt-3 text-xs text-stone-600">

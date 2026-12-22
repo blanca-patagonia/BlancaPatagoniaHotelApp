@@ -3,6 +3,8 @@ import { requerirAcceso } from '@/lib/auth/session'
 import { Encabezado, Pagina, Tarjeta } from '../../_components/ui'
 import { FormularioHuesped } from '../formulario'
 
+export const metadata = { title: 'Nuevo huésped — Blanca Patagonia' }
+
 /**
  * Alta de huésped en su propia pantalla.
  *

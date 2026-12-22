@@ -22,6 +22,8 @@ import {
   Pagina, botonClases } from '../../_components/ui'
 import { BotonEnvio } from '../../_components/boton-envio'
 
+export const metadata = { title: 'Promociones — Blanca Patagonia' }
+
 const MENSAJES_ERROR = MENSAJES_PROMOCION
 
 interface PromoFila {

@@ -51,8 +51,6 @@ interface RespuestaBusqueda {
   glosario: Opcion[]
   reservas: Opcion[]
   huespedes: Opcion[]
-  agencias: Opcion[]
-  proveedores: Opcion[]
 }
 
 interface Grupo {
@@ -70,8 +68,6 @@ function grupos(r: RespuestaBusqueda | null): Grupo[] {
     { titulo: 'Qué significa', opciones: r.glosario },
     { titulo: 'Reservas', opciones: r.reservas },
     { titulo: 'Huéspedes', opciones: r.huespedes },
-    { titulo: 'Agencias y empresas', opciones: r.agencias },
-    { titulo: 'Proveedores', opciones: r.proveedores },
   ].filter((g) => g.opciones.length > 0)
 }
 
@@ -232,7 +228,10 @@ export function BuscadorGlobal() {
           }}
           onKeyDown={alTeclear}
           placeholder="Buscar huésped, reserva o una sección…"
-          className="toque w-full rounded-lg border border-stone-300 bg-white py-2 pr-3 pl-9 text-stone-800 outline-none transition placeholder:text-stone-500 focus:border-lago-600"
+          /* En el teléfono el campo mide unos 75 px y el texto de ayuda se
+             cortaba en una «B» suelta. Ahí se oculta y queda la lupa, que ya
+             dice qué es; la etiqueta accesible sigue siendo la misma. */
+          className="toque w-full rounded-lg border border-stone-300 bg-white py-2 pr-3 pl-9 text-stone-800 outline-none transition placeholder:text-transparent focus:border-lago-600 sm:placeholder:text-stone-500"
         />
 
         {abierto && (

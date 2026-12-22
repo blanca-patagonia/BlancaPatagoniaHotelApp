@@ -16,6 +16,8 @@ import { cargarCotizacion } from '../cotizacion.actions'
 import { CAMPO, Campo, Encabezado, Etiqueta, FILA, Mensaje, TD, TH, Tabla, Tarjeta, Pagina } from '../../_components/ui'
 import { BotonEnvio } from '../../_components/boton-envio'
 
+export const metadata = { title: 'Divisas — Blanca Patagonia' }
+
 const MENSAJES_ERROR: Record<string, string> = {
   moneda: 'Esa moneda no está soportada.',
   cotizacion: 'No se pudo guardar la cotización. Quedó vigente la anterior.',
@@ -100,13 +102,13 @@ export default async function DivisasPage({
                         {moneda === 'ARS' && ' · dólar oficial'}
                       </span>
                     </td>
-                    <td className={`${TD} tabular text-right text-stone-600`}>
+                    <td className={`${TD} tabular whitespace-nowrap text-right text-stone-600`}>
                       {vigente ? formatearLocal(vigente.compra, moneda) : '—'}
                     </td>
-                    <td className={`${TD} tabular text-right font-medium text-stone-900`}>
+                    <td className={`${TD} tabular whitespace-nowrap text-right font-medium text-stone-900`}>
                       {vigente ? formatearLocal(vigente.venta, moneda) : '—'}
                     </td>
-                    <td className={TD}>
+                    <td className={`${TD} whitespace-nowrap`}>
                       {vigente ? (
                         <Etiqueta
                           tono={

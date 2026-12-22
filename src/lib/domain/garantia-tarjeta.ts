@@ -20,6 +20,8 @@
  * Ver ADR 0025.
  */
 
+import { fechaDelHotel } from '@/lib/fechas'
+
 /** Estados posibles, en el mismo orden que el enum de la migración 0059. */
 export const ESTADOS_VERIFICACION = [
   'sin_verificar',
@@ -102,10 +104,21 @@ export function ultimoDiaDeVigencia(vencimientoMMAA: string | null): string | nu
   return `${anio}-${String(mes).padStart(2, '0')}-${String(ultimoDia).padStart(2, '0')}`
 }
 
+/**
+ * El día del hotel de una fecha o de un instante.
+ *
+ * `verificadaEn` es un `timestamptz` que llega en UTC: cortarlo con
+ * `.slice(0, 10)` da el día UTC, que entre las 21 y la medianoche de El Calafate
+ * ya es el siguiente, y la verificación parecía un día más nueva de lo que era.
+ */
+function diaDelHotel(valor: string): string {
+  return valor.length > 10 ? fechaDelHotel(valor) : valor
+}
+
 /** Días transcurridos entre dos fechas ISO. Negativo si `hasta` es anterior. */
 function diasEntreISO(desde: string, hasta: string): number {
-  const a = Date.parse(desde.slice(0, 10))
-  const b = Date.parse(hasta.slice(0, 10))
+  const a = Date.parse(diaDelHotel(desde))
+  const b = Date.parse(diaDelHotel(hasta))
   if (!Number.isFinite(a) || !Number.isFinite(b)) return Number.NaN
   return Math.floor((b - a) / 86_400_000)
 }

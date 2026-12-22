@@ -11,6 +11,8 @@ import {
   etiquetaMes,
   textoOcupacion,
   textoRevPAR,
+  diasPico,
+  etiquetaDia,
   type EstadiaMetrica,
 } from '@/lib/domain/metricas'
 
@@ -143,5 +145,69 @@ describe('precisión con poco volumen', () => {
     expect(textoRevPAR(240, 1410, 0)).toBe('USD 0,17')
     expect(textoRevPAR(0, 1410, 0)).toBe('USD 0,00')
     expect(textoRevPAR(45000, 1000, 45)).toBe('USD 45,00')
+  })
+})
+
+describe('nombres de los indicadores', () => {
+  it('las siglas del rubro se muestran con su nombre en castellano', async () => {
+    const { tituloIndicador } = await import('@/lib/domain/metricas')
+    expect(tituloIndicador('adr')).toBe('Tarifa promedio (ADR)')
+    expect(tituloIndicador('revpar')).toBe('Ingreso por habitación disponible (RevPAR)')
+    // «Ocupación» no es una sigla: no se repite entre paréntesis.
+    expect(tituloIndicador('ocupacion')).toBe('Ocupación')
+  })
+
+  it('el glosario de Ayuda usa la misma explicación que los informes', async () => {
+    const { INDICADORES } = await import('@/lib/domain/metricas')
+    const { GLOSARIO } = await import('@/lib/domain/ayuda')
+    const adr = GLOSARIO.find((g) => g.termino.startsWith('ADR'))
+    expect(adr?.definicion).toBe(INDICADORES.adr.explicacion)
+  })
+})
+
+describe('diasPico · qué día tuvo más ocupación y más llegadas', () => {
+  const marzo = { inicio: '2026-03-01', fin: '2026-04-01' }
+
+  it('cuenta las noches ocupadas por día sin contar el día de salida', () => {
+    const r = diasPico([{ periodo: '[2026-03-10,2026-03-12)' }], marzo, 10)
+    const porDia = Object.fromEntries(r.dias.map((d) => [d.dia, d.ocupadas]))
+    expect(porDia['2026-03-10']).toBe(1)
+    expect(porDia['2026-03-11']).toBe(1)
+    expect(porDia['2026-03-12']).toBe(0) // día de salida: la unidad ya está libre esa noche
+    expect(r.dias).toHaveLength(31)
+  })
+
+  it('encuentra el día de mayor ocupación y el de más llegadas', () => {
+    const estadias = [
+      { periodo: '[2026-03-13,2026-03-16)' },
+      { periodo: '[2026-03-14,2026-03-15)' },
+      { periodo: '[2026-03-14,2026-03-20)' },
+      { periodo: '[2026-03-02,2026-03-03)' },
+    ]
+    const r = diasPico(estadias, marzo, 4)
+    expect(r.masOcupado).toMatchObject({ dia: '2026-03-14', ocupadas: 3, ocupacionPct: 75 })
+    expect(r.masLlegadas).toMatchObject({ dia: '2026-03-14', llegadas: 2 })
+  })
+
+  it('una estadía que empezó el mes anterior ocupa pero no suma una llegada en este mes', () => {
+    const r = diasPico([{ periodo: '[2026-02-27,2026-03-03)' }], marzo, 5)
+    expect(r.masOcupado?.dia).toBe('2026-03-01')
+    expect(r.masLlegadas).toBeNull()
+  })
+
+  it('ante un empate se queda con el primer día', () => {
+    const r = diasPico([{ periodo: '[2026-03-05,2026-03-06)' }, { periodo: '[2026-03-20,2026-03-21)' }], marzo, 5)
+    expect(r.masOcupado?.dia).toBe('2026-03-05')
+    expect(r.masLlegadas?.dia).toBe('2026-03-05')
+  })
+
+  it('sin estadías no inventa un día pico', () => {
+    const r = diasPico([], marzo, 5)
+    expect(r.masOcupado).toBeNull()
+    expect(r.masLlegadas).toBeNull()
+  })
+
+  it('nombra el día con su día de la semana', () => {
+    expect(etiquetaDia('2026-03-14')).toBe('sáb 14/03')
   })
 })

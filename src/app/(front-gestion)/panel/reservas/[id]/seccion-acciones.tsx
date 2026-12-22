@@ -1,4 +1,4 @@
-import { type EstadoReserva } from '@/lib/domain/reservas'
+import { confirmacionCheckout, type EstadoReserva } from '@/lib/domain/reservas'
 import { type CargoDeCancelacion } from '@/lib/reservas/cancelacion'
 import { formatearUSD } from '@/lib/domain/moneda'
 import { cambiarEstadoReserva } from '../actions'
@@ -19,10 +19,13 @@ export function SeccionAcciones({
   reserva,
   transiciones,
   cargo,
+  saldo,
 }: {
   reserva: { id: string; codigo: string }
   transiciones: readonly EstadoReserva[]
   cargo: CargoDeCancelacion | null
+  /** Saldo de la cuenta consolidada; `null` si no se pudo leer. */
+  saldo: number | null
 }) {
   return (
     <div className="rounded-xl border border-stone-200 bg-white p-5">
@@ -37,8 +40,8 @@ export function SeccionAcciones({
               <input type="hidden" name="nuevo_estado" value={t} />
               {/* `BotonEnvio` bloquea el botón mientras la acción viaja al
                   servidor: sin eso, un segundo clic impaciente repetía la
-                  operación. Cancelar y no-show piden confirmación porque no
-                  tienen vuelta atrás: son estados terminales. */}
+                  operación. Cancelar, no-show y check-out piden confirmación
+                  porque no tienen vuelta atrás: son estados terminales. */}
               <BotonEnvio
                 variante="primario"
                 extra={`text-white ${ACCION_ESTADO[t].color}`}
@@ -48,7 +51,9 @@ export function SeccionAcciones({
                     ? `¿Cancelar la reserva ${reserva.codigo}?${cargo && cargo.monto > 0 ? ` Corresponde un cargo de ${formatearUSD(cargo.monto)}.` : ''} No se puede deshacer.`
                     : t === 'no_show'
                       ? `¿Marcar ${reserva.codigo} como no-show? Se cobra la estadía completa y no se puede deshacer.`
-                      : undefined
+                      : t === 'checkout'
+                        ? confirmacionCheckout(reserva.codigo, saldo)
+                        : undefined
                 }
               >
                 {ACCION_ESTADO[t].verbo}

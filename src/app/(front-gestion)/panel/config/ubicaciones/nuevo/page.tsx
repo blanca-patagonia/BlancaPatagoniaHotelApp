@@ -7,6 +7,8 @@ import { registrarFalla } from '@/lib/acciones'
 import { Encabezado, Mensaje, Pagina, Tarjeta } from '../../../_components/ui'
 import { FormularioUnidad } from './formulario'
 
+export const metadata = { title: 'Nueva ubicación — Blanca Patagonia' }
+
 /**
  * Alta de una unidad física en su propia pantalla (regla de la Fase 15). Antes
  * el formulario estaba arriba de la tabla de ubicaciones y un error lo vaciaba.
