@@ -4,7 +4,13 @@ import { redirect } from 'next/navigation'
 import { crearClienteServidor } from '@/lib/supabase/server'
 import { permitirIntento } from '@/lib/limites'
 import { mensajeLimite } from '@/lib/domain/limites'
-import { LARGO_MINIMO_PASSWORD, avisoDeEspacios } from '@/lib/domain/cuenta'
+import {
+  LARGO_MINIMO_PASSWORD,
+  MENSAJE_CUENTA_DEMO,
+  avisoDeEspacios,
+  esCuentaDemo,
+  leerAccesosDemo,
+} from '@/lib/domain/cuenta'
 import { envPublico, urlDelSitio } from '@/lib/env'
 import { registrarError } from '@/lib/registro'
 import { falloConValores, type ValoresFormulario } from '@/lib/domain/formularios'
@@ -166,6 +172,10 @@ export async function fijarNuevaPassword(
       error:
         'El enlace no es válido o ya venció. Pedí uno nuevo desde «¿Olvidaste tu contraseña?».',
     }
+  }
+
+  if (esCuentaDemo(leerAccesosDemo(process.env.NEXT_PUBLIC_DEMO_ACCESOS), user.email)) {
+    return { error: MENSAJE_CUENTA_DEMO }
   }
 
   const { error } = await supabase.auth.updateUser({ password: nueva })

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
-import { avisoDeEspacios } from '@/lib/domain/cuenta'
+import { avisoDeEspacios, type AccesoDemo } from '@/lib/domain/cuenta'
 import { Icono } from '../panel/_components/iconos'
 import { iniciarSesion, type EstadoLogin } from './actions'
 
@@ -11,9 +11,10 @@ const ESTADO_INICIAL: EstadoLogin = {}
 const CAMPO =
   'w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-stone-900 outline-none transition focus:border-lago-600 focus:ring-2 focus:ring-lago-600/20'
 
-export function FormularioLogin() {
+export function FormularioLogin({ accesos = [] }: { accesos?: readonly AccesoDemo[] }) {
   const [estado, accion, pendiente] = useActionState(iniciarSesion, ESTADO_INICIAL)
-  const v = estado.valores ?? {}
+  // En la demo pública llega cargado el primer acceso; en cualquier otra instalación, vacío.
+  const [email, setEmail] = useState(accesos[0]?.email ?? '')
 
   /*
     Ver la contraseña. Al pegarla desde un correo se puede colar un espacio, y
@@ -21,17 +22,49 @@ export function FormularioLogin() {
     mensaje no dice por qué (le pasó al docente al probar la demo).
   */
   const [visible, setVisible] = useState(false)
-  const [password, setPassword] = useState('')
+  const [password, setPassword] = useState(accesos[0]?.password ?? '')
   const aviso = avisoDeEspacios(password)
 
   return (
     <form action={accion} className="flex flex-col gap-4">
+      {accesos.length > 0 && (
+        <fieldset className="rounded-lg bg-lago-50 p-3 text-sm ring-1 ring-lago-200">
+          <legend className="sr-only">Accesos de la demostración</legend>
+          <p className="text-lago-900">
+            <strong className="font-semibold">Es una demostración.</strong> Los datos de ingreso ya
+            están cargados: elegí un rol y tocá «Ingresar». Los huéspedes, los pagos y las facturas
+            son ficticios.
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {accesos.map((a) => (
+              <button
+                key={a.email}
+                type="button"
+                aria-pressed={email === a.email}
+                onClick={() => {
+                  setEmail(a.email)
+                  setPassword(a.password)
+                }}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition ${
+                  email === a.email
+                    ? 'bg-lago-700 text-white ring-lago-700'
+                    : 'bg-white text-lago-800 ring-lago-200 hover:bg-lago-100'
+                }`}
+              >
+                {a.etiqueta}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium text-stone-700">Email</span>
         <input
           type="email"
           name="email"
-          defaultValue={v.email ?? ''}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           required
           className={CAMPO}
