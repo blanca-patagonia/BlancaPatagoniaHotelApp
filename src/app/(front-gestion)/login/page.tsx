@@ -4,6 +4,7 @@ import { FormularioLogin } from './formulario'
 import { BotonGoogle } from './boton-google'
 import { googleHabilitado } from './actions'
 import { EscenarioLogin } from './escenario'
+import { leerAccesosDemo } from '@/lib/domain/cuenta'
 
 export const metadata = { title: 'Ingresar — Blanca Patagonia' }
 
@@ -45,7 +46,7 @@ export default async function LoginPage({
         </p>
       )}
 
-      <FormularioLogin />
+      <FormularioLogin accesos={leerAccesosDemo(process.env.NEXT_PUBLIC_DEMO_ACCESOS)} />
 
       {/* Solo si está configurado: ver `BotonGoogle`. */}
       {conGoogle && (

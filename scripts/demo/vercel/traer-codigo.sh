@@ -18,6 +18,10 @@
 # Washington (iad1), a 120 ms de la base de São Paulo en cada consulta. El `regions` por función
 # sí lo aplica el build.
 #
+# Además se sube `construir.sh`, que no está en el repositorio: define NEXT_PUBLIC_DEMO_ACCESOS (los
+# accesos que el login de la demo muestra cargados, ver docs/3-manuales/despliegue.md §1.3) y corre
+# `npm run build`.
+#
 # Uso (lo invoca Vercel, desde el installCommand de vercel.json):
 #   COMMIT=<sha completo> bash traer-codigo.sh && npm install
 set -euo pipefail

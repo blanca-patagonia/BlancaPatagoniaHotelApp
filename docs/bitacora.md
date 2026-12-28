@@ -9781,3 +9781,21 @@ habitaciones ocupadas del mismo informe (530 / (37 × 31) = 46 %). Es un dato de
 se cambió y hay que preguntarlo. Upsala y Moreno siguen sin tarifa. Y la factura impresa todavía
 dice «queda documentada en el ADR 0012», que en la tesis se cruza con ADR = tarifa promedio: se
 arregla en el código y obliga a volver a publicar la demo.
+
+## 2026-12-28 · Demo: los accesos ya cargados en el login
+
+**Qué.** La demo pública se enlaza desde un portfolio, y quien llega no tiene credenciales. El
+login de la demo muestra un selector de rol (Gerencia, Recepción, Housekeeping) y los dos campos
+llegan cargados: alcanza con tocar «Ingresar».
+
+**Cómo.** Los accesos salen de `NEXT_PUBLIC_DEMO_ACCESOS`, una variable que se define sólo al compilar esa
+instalación (`leerAccesosDemo`, `lib/domain/cuenta.ts`). Lleva el prefijo público a propósito: Next
+la incrusta en la compilación y su contenido se muestra en pantalla, así que no es un secreto. Sin ella el login no cambia, así que una instalación
+del hotel nunca muestra una credencial. No se ofrece la cuenta de administración, que puede dar de
+baja usuarios.
+
+**Por qué se bloquea el cambio de contraseña.** Son cuentas compartidas con clave pública: si un
+visitante la cambiara, el siguiente no podría entrar. `cambiarMiPassword` y `fijarNuevaPassword` lo
+rechazan para esas cuentas.
+
+**Dónde.** En la rama `demo-accesos`; la rama entregada con la tesis no se tocó.

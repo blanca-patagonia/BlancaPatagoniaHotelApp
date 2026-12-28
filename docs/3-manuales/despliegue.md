@@ -97,6 +97,7 @@ emite un CAE inventado sobre una factura real.
 | **Pago simulado** | `PAGO_WEBHOOK_SECRET` | Sólo con `PAGO_PROVIDER=simulado` |
 | **Resend (envío)** | `RESEND_API_KEY`, `EMAIL_FROM` | ⚠️ `EMAIL_FROM` debe ser de un dominio **verificado** o la API responde 403 |
 | **Divisas** | `DOLARAPI_URL`, `ARGENTINADATOS_URL`, `AMBITO_URL` | Opcionales: vacías usan las públicas. `AMBITO_URL` es solo para el dato informativo de Banco Nación del dashboard (no participa del cobro); si Ámbito no responde, esa fila del widget simplemente no aparece |
+| **Accesos de la demo** | `NEXT_PUBLIC_DEMO_ACCESOS` | **Solo al compilar la demostración pública, nunca en la del hotel** (su contenido se ve en pantalla). `Rol\|email\|contraseña` separados por `;`: el login los muestra ya cargados y esas cuentas no pueden cambiar su contraseña |
 | **Login con Google** | `AUTH_GOOGLE_HABILITADO` | `1` lo habilita. Además hay que configurar el proveedor en Supabase, ver §2.2 paso 4 |
 | **Asistente del portal público** | `ASISTENTE_PROVIDER` | Opcional. El único valor es `reglas`, que es también el que se usa si falta (ADR 0011: el portal no usa un modelo de IA, a propósito) |
 

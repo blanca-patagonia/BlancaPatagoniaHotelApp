@@ -5,7 +5,10 @@ import { crearClienteServidor } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { registrarError } from '@/lib/registro'
 import {
+  esCuentaDemo,
   LARGO_MINIMO_PASSWORD,
+  leerAccesosDemo,
+  MENSAJE_CUENTA_DEMO,
   validarCambioPassword,
   validarMisDatos,
 } from '@/lib/domain/cuenta'
@@ -35,6 +38,11 @@ export async function cambiarMiPassword(
   formData: FormData,
 ): Promise<EstadoCuenta> {
   const sesion = await requerirSesion()
+
+  // Demo pública: si un visitante cambiara la clave, los que siguen no podrían entrar.
+  if (esCuentaDemo(leerAccesosDemo(process.env.NEXT_PUBLIC_DEMO_ACCESOS), sesion.email)) {
+    return { error: MENSAJE_CUENTA_DEMO }
+  }
 
   const actual = String(formData.get('actual') ?? '')
   const nueva = String(formData.get('nueva') ?? '')

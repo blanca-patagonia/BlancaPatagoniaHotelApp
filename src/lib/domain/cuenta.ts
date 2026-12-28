@@ -98,3 +98,37 @@ export function avisoDeEspacios(password: string): string | null {
   const donde = alInicio && alFinal ? 'al principio y al final' : alInicio ? 'al principio' : 'al final'
   return `La contraseña tiene un espacio ${donde}. Si la pegaste, revisá que no se haya copiado de más.`
 }
+
+/* ───────────────────────────────────────────── accesos de la demo ──── */
+
+/** Un usuario de la demostración pública, para entrar sin pedir credenciales. */
+export interface AccesoDemo {
+  etiqueta: string
+  email: string
+  password: string
+}
+
+/**
+ * Lee los accesos de la demo: `Rol|email|contraseña`, separados por `;`.
+ *
+ * Salen de `NEXT_PUBLIC_DEMO_ACCESOS`, que se define SOLO al compilar la
+ * demostración. Sin ella la lista es vacía y el login se ve como siempre: una
+ * instalación del hotel nunca muestra una credencial. Lo que esté mal escrito se
+ * descarta, porque un acceso a medias en la pantalla sólo confunde.
+ */
+export function leerAccesosDemo(crudo: string | undefined): AccesoDemo[] {
+  return (crudo ?? '')
+    .split(';')
+    .map((acceso) => acceso.split('|').map((parte) => parte.trim()))
+    .filter((partes) => partes.length === 3 && partes.every(Boolean))
+    .map(([etiqueta, email, password]) => ({ etiqueta, email, password }))
+}
+
+/** ¿Es una cuenta compartida de la demo? Su contraseña no la cambia un visitante. */
+export function esCuentaDemo(accesos: readonly AccesoDemo[], email: string | null | undefined): boolean {
+  const buscado = (email ?? '').trim().toLowerCase()
+  return buscado !== '' && accesos.some((a) => a.email.toLowerCase() === buscado)
+}
+
+export const MENSAJE_CUENTA_DEMO =
+  'Esta es una cuenta compartida de la demostración: su contraseña no se puede cambiar.'
